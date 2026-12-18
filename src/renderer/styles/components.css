@@ -126,10 +126,11 @@ html[dir="rtl"] .switch input:checked + i::after { transform: translateX(-16px);
 .modal { width: min(720px, 100%); max-height: min(86vh, 900px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 20px; box-shadow: var(--shadow); animation: modalIn .2s var(--ease); overflow: hidden; }
 .modal.sm { width: min(460px, 100%); }
 @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.985); } }
-.modal-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px 6px; }
+.modal-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 22px 6px; }
 .modal-head h2 { flex: 1; font-size: 18px; }
 .modal-body { padding: 14px 22px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-.modal-foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 22px 20px; }
+.modal-foot:empty { display: none; }
+.modal-foot { flex: none; display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 22px 20px; }
 
 .toasts { position: fixed; inset-inline-start: 24px; bottom: 24px; z-index: 500; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 420px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-3); border: 1px solid var(--line-strong); box-shadow: var(--shadow); animation: toastIn .25s var(--ease); }
@@ -154,3 +155,9 @@ html[dir="rtl"] .progress.ind i { animation-direction: reverse; }
 /* mixed Arabic/Latin metadata: let the bidi algorithm pick the direction per element */
 .chip, .vrow .s, .card .meta .s, .jc-sub, .jc-stat > span, .q-head .faint, .dur { unicode-bidi: plaintext; }
 .tabs { overflow-y: hidden; }
+
+.qpanel { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 6%, var(--surface-2)); }
+.chip.pick { height: 30px; padding-inline: 12px; cursor: pointer; border: 1px solid var(--line); }
+.chip.pick:hover { border-color: var(--accent); color: var(--text); }
+.est { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--accent); }
+.est[hidden] { display: none; }

@@ -161,3 +161,9 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 
 /* timeline-style sliders read left→right in every language, like the player's seek bar */
 .trim-row input[type="range"] { direction: ltr; }
+
+.team-card { display: flex; align-items: center; gap: 16px; }
+.team-card img { width: 72px; height: 72px; border-radius: 18px; flex: none; }
+.wa-btn { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #25D366; color: #fff; flex: none; transition: transform .15s; }
+.wa-btn:hover { transform: scale(1.08); }
+.wa-btn svg { width: 24px; height: 24px; }

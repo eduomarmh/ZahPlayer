@@ -1,4 +1,4 @@
-import { h, icon, mount, fmtTime, clear } from '../util.js';
+import { h, icon, mount, fmtTime, fmtBytes, clear } from '../util.js';
 import { t } from '../i18n.js';
 import { api } from '../api.js';
 import { state } from '../bus.js';
@@ -69,9 +69,32 @@ export function openDownloadDialog(url) {
     const audioBox = h('div', { class: 'col', style: { gap: '14px' } });
     const grid2 = (...n) => h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' } }, ...n);
 
-    mount(videoBox, grid2(
-      field(t('dl.quality'), selectEl(qualityOptions, opts.quality, (v) => { opts.quality = v; })),
-      field(t('dl.container'), selectEl([{ value: 'mp4', label: 'MP4 (H.264)' }, { value: 'mkv', label: 'MKV' }, { value: 'webm', label: 'WebM (VP9)' }], opts.container, (v) => { opts.container = v; }))));
+    // ---- quality panel: always on top, with one-tap presets and a size estimate (to save data)
+    const MB_PER_HOUR = { 144: 40, 240: 90, 360: 250, 480: 450, 720: 900, 1080: 1800, 1440: 3500, 2160: 8000, 4320: 25000 };
+    const totalSeconds = () => (isPl ? info.entries.filter((e) => selected.has(e.index)).reduce((a, e) => a + (e.duration || 0), 0) : (info.duration || 0));
+    const estEl = h('div', { class: 'est' });
+    const estimate = () => {
+      const secs = totalSeconds();
+      let bytes = 0;
+      if (opts.mode === 'audio') {
+        if (['mp3', 'm4a', 'opus'].includes(opts.audioFormat)) bytes = (Number(opts.audioBitrate) || 192) * 1000 / 8 * secs;
+      } else {
+        const hh = opts.quality === 'best' ? (heights[0] || 1080) : Number(opts.quality);
+        const key = Object.keys(MB_PER_HOUR).map(Number).sort((a, b) => a - b).find((k) => k >= hh) || 4320;
+        bytes = MB_PER_HOUR[key] * 1024 * 1024 * (secs / 3600);
+      }
+      estEl.hidden = !bytes;
+      estEl.replaceChildren(icon('hard-drive', 'sm'), h('span', null, t('dl.estSize', { size: fmtBytes(bytes) })), h('span', { class: 'faint' }, ` · ${t('dl.estNote')}`));
+    };
+    const qSel = selectEl(qualityOptions, opts.quality, (v) => { opts.quality = v; estimate(); });
+    const pick = (maxH) => { const c = heights.filter((x) => x <= maxH)[0]; return c ? String(c) : String(heights[heights.length - 1]); };
+    const presets = [[t('dl.presetSaver'), pick(360)], [t('dl.presetBalanced'), pick(720)], [t('dl.presetHd'), pick(1080)], [t('dl.best'), 'best']];
+    const chips = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, presets.map(([label, v]) => h('button', { type: 'button', class: 'chip pick', onclick: () => { qSel.value = v; opts.quality = v; estimate(); } }, label, v === 'best' ? null : h('span', { class: 'faint' }, HEIGHT_LABEL(Number(v))))));
+    mount(videoBox, h('div', { class: 'qpanel' },
+      grid2(
+        field(t('dl.quality'), qSel, isPl ? t('dl.qualityHintPl') : ''),
+        field(t('dl.container'), selectEl([{ value: 'mp4', label: 'MP4 (H.264)' }, { value: 'mkv', label: 'MKV' }, { value: 'webm', label: 'WebM (VP9)' }], opts.container, (v) => { opts.container = v; }))),
+      h('div', { class: 'col', style: { gap: '6px' } }, h('div', { class: 'hint' }, t('dl.quickPick')), chips)));
     const langInput = h('input', { class: 'input', value: opts.subtitleLangs, placeholder: 'ar,en', spellcheck: 'false' });
     langInput.addEventListener('input', () => { opts.subtitleLangs = langInput.value; });
     const langField = field(t('dl.subLangs'), langInput, t('dl.subLangsHint'));
@@ -80,10 +103,10 @@ export function openDownloadDialog(url) {
       field(t('dl.subtitles'), selectEl([{ value: 'none', label: t('dl.subNone') }, { value: 'files', label: t('dl.subFiles') }, { value: 'embed', label: t('dl.subEmbed') }], opts.subtitles, (v) => { opts.subtitles = v; langField.hidden = v === 'none'; })), langField));
     videoBox.prepend(...[]);
     mount(audioBox, grid2(
-      field(t('dl.audioFormat'), selectEl([{ value: 'mp3', label: 'MP3' }, { value: 'm4a', label: 'M4A (AAC)' }, { value: 'opus', label: 'Opus' }, { value: 'flac', label: 'FLAC' }, { value: 'wav', label: 'WAV' }, { value: 'best', label: t('dl.original') }], opts.audioFormat, (v) => { opts.audioFormat = v; })),
-      field(t('dl.audioBitrate'), selectEl(['128', '192', '256', '320'].map((x) => ({ value: x, label: `${x} kbps` })), opts.audioBitrate, (v) => { opts.audioBitrate = v; }))));
+      field(t('dl.audioFormat'), selectEl([{ value: 'mp3', label: 'MP3' }, { value: 'm4a', label: 'M4A (AAC)' }, { value: 'opus', label: 'Opus' }, { value: 'flac', label: 'FLAC' }, { value: 'wav', label: 'WAV' }, { value: 'best', label: t('dl.original') }], opts.audioFormat, (v) => { opts.audioFormat = v; estimate(); })),
+      field(t('dl.audioBitrate'), selectEl(['128', '192', '256', '320'].map((x) => ({ value: x, label: `${x} kbps` })), opts.audioBitrate, (v) => { opts.audioBitrate = v; estimate(); }))));
 
-    const modeSeg = segmented([{ value: 'video', label: t('dl.video'), icon: 'video' }, { value: 'audio', label: t('dl.audio'), icon: 'music' }], opts.mode, (v) => { opts.mode = v; sync(); }, 'accent');
+    const modeSeg = segmented([{ value: 'video', label: t('dl.video'), icon: 'video' }, { value: 'audio', label: t('dl.audio'), icon: 'music' }], opts.mode, (v) => { opts.mode = v; sync(); estimate(); }, 'accent');
     const sync = () => { videoBox.hidden = opts.mode !== 'video'; audioBox.hidden = opts.mode !== 'audio'; watchBtn.hidden = isPl || opts.mode !== 'video'; };
 
     const dirText = h('span', { class: 'mono grow', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', direction: 'ltr', textAlign: 'start' } }, opts.baseDir);
@@ -107,12 +130,12 @@ export function openDownloadDialog(url) {
     if (hasBoth) {
       parts.push(segmented([{ value: 'pl', label: t('dl.wholePlaylist') }, { value: 'one', label: t('dl.thisVideoOnly') }], isPl ? 'pl' : 'one', (v) => start(v === 'one')));
     }
-    parts.push(head, h('div', { class: 'row' }, modeSeg), videoBox, audioBox);
+    parts.push(head, h('div', { class: 'row' }, modeSeg), videoBox, audioBox, estEl);
 
     if (isPl) {
       const allCb = h('input', { type: 'checkbox', checked: true });
       const count = h('span', { class: 'muted' });
-      const upd = () => { count.textContent = t('dl.selectedOf', { n: selected.size, total: info.entries.length }); dlBtn.disabled = selected.size === 0; allCb.checked = selected.size === info.entries.length; };
+      const upd = () => { count.textContent = t('dl.selectedOf', { n: selected.size, total: info.entries.length }); dlBtn.disabled = selected.size === 0; allCb.checked = selected.size === info.entries.length; estimate(); };
       allCb.addEventListener('change', () => { selected.clear(); if (allCb.checked) info.entries.forEach((e) => selected.add(e.index)); listEl.querySelectorAll('input').forEach((i) => { i.checked = allCb.checked; }); upd(); });
       const listEl = h('div', { style: { maxHeight: '230px', overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 'var(--r-md)', background: 'var(--surface-2)' } },
         info.entries.map((e) => {
@@ -158,6 +181,7 @@ export function openDownloadDialog(url) {
     m.setFooter(h('button', { class: 'btn ghost', onclick: () => m.close() }, t('common.cancel')), watchBtn, dlBtn);
     if (isPl) dlBtn.disabled = selected.size === 0;
     sync();
+    estimate();
   }
 
   start();

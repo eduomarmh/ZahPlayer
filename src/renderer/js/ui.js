@@ -32,7 +32,7 @@ export function openModal({ title, body, footer, size = '', onClose, closable = 
   const footEl = h('div', { class: 'modal-foot' }, footer);
   const modal = h('div', { class: `modal ${size}`, role: 'dialog', 'aria-modal': 'true' },
     h('div', { class: 'modal-head' }, h('h2', null, title), closable ? h('button', { class: 'ibtn sm', onclick: () => close(), 'aria-label': t('common.close') }, icon('x')) : null),
-    bodyEl, footer ? footEl : null);
+    bodyEl, footEl);
   const wrap = h('div', { class: 'modal-wrap', onmousedown: (e) => { if (e.target === wrap && closable) close(); } }, modal);
   host.append(wrap);
   document.addEventListener('keydown', onKey, true);

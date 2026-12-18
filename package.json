@@ -1,7 +1,7 @@
 {
   "name": "zahplayer",
   "productName": "ZahPlayer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ZahPlayer — a universal video player, downloader and media toolkit.",
   "author": "ZahPlayer",
   "license": "MIT",
@@ -92,7 +92,9 @@
       "allowToChangeInstallationDirectory": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "shortcutName": "ZahPlayer"
+      "shortcutName": "ZahPlayer",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     },
     "mac": {
       "category": "public.app-category.video",
