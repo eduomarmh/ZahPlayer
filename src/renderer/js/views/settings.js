@@ -1,4 +1,4 @@
-import { h, icon, mount, clamp } from '../util.js';
+import { h, icon, mount, clamp, iso } from '../util.js';
 import { t } from '../i18n.js';
 import { api } from '../api.js';
 import { state, bus } from '../bus.js';
@@ -37,12 +37,21 @@ export async function settingsView(root, route) {
 }
 
 /* ------------------------------ general ------------------------------ */
-function general(el) {
+function general(el, offs = []) {
   const s = state.settings;
   const themeGrid = h('div', { class: 'theme-grid' }, THEMES.map((th) => h('button', { class: `theme-tile ${s.theme === th ? 'on' : ''}`, dataset: { theme: th }, onclick: () => set({ theme: th }) },
     h('span', { class: 'tt-prev' }, h('i'), h('i'), h('i')), h('span', { class: 'tt-name' }, t(`theme.${th}`)))));
-  const accents = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, ACCENTS.map((c) => h('button', { class: `swatch ${s.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}`, style: { background: c }, 'aria-label': c, onclick: () => set({ accent: c }) })),
+  const accents = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, ACCENTS.map((c) => h('button', { class: `swatch ${s.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}`, dataset: { color: c }, style: { background: c }, 'aria-label': c, onclick: () => set({ accent: c }) })),
     (() => { const i = h('input', { type: 'color', value: s.accent, class: 'swatch-input', 'aria-label': t('settings.customAccent') }); i.addEventListener('change', () => set({ accent: i.value })); return i; })());
+
+  // keep the "selected" marks in step with the real settings (they used to stay on the old theme/colour until a reload)
+  const syncMarks = () => {
+    const cur = state.settings;
+    themeGrid.querySelectorAll('.theme-tile').forEach((b) => b.classList.toggle('on', b.dataset.theme === cur.theme));
+    accents.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('on', (b.dataset.color || '').toLowerCase() === String(cur.accent).toLowerCase()));
+    const ci = accents.querySelector('.swatch-input'); if (ci && ci.value.toLowerCase() !== String(cur.accent).toLowerCase()) ci.value = cur.accent;
+  };
+  offs.push(bus.on('settings:changed', syncMarks));
 
   const roots = h('div', { class: 'col', style: { gap: '8px', alignItems: 'stretch', minWidth: '320px' } });
   const drawRoots = () => mount(roots, ...state.settings.libraryRoots.map((r) => h('div', { class: 'row path-chip' }, icon('folder', 'sm'), h('span', { class: 'mono grow', style: { direction: 'ltr', textAlign: 'start', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r),
@@ -80,10 +89,10 @@ function player(el) {
       row(t('settings.doubleTapSkip'), t('settings.doubleTapSkipDesc'), num(p.doubleTapSkip, 1, 300, 1, (v) => up('doubleTapSkip', v), t('common.sec')))),
     h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '6px' } }, t('settings.speedVolume')),
       row(t('settings.holdToSpeed'), t('settings.holdToSpeedDesc'), sw(p.holdToSpeed, (v) => up('holdToSpeed', v))),
-      row(t('settings.holdSpeed'), t('settings.holdSpeedDesc'), selectEl(['1.5', '2', '2.5', '3', '4'].map((x) => ({ value: x, label: `${x}×` })), String(p.holdSpeed), (v) => up('holdSpeed', Number(v)))),
+      row(t('settings.holdSpeed'), t('settings.holdSpeedDesc'), selectEl(['1.5', '2', '2.5', '3', '4'].map((x) => ({ value: x, label: iso(`${x}×`) })), String(p.holdSpeed), (v) => up('holdSpeed', Number(v)))),
       row(t('settings.holdDelay'), t('settings.holdDelayDesc'), num(p.holdDelay, 100, 1000, 50, (v) => up('holdDelay', v), 'ms')),
-      row(t('settings.speedStep'), t('settings.speedStepDesc'), selectEl(['0.05', '0.1', '0.25', '0.5'].map((x) => ({ value: x, label: `${x}×` })), String(p.speedStep), (v) => up('speedStep', Number(v)))),
-      row(t('settings.defaultSpeed'), '', selectEl(['0.5', '0.75', '1', '1.25', '1.5', '2'].map((x) => ({ value: x, label: `${x}×` })), String(p.defaultSpeed), (v) => up('defaultSpeed', Number(v)))),
+      row(t('settings.speedStep'), t('settings.speedStepDesc'), selectEl(['0.05', '0.1', '0.25', '0.5'].map((x) => ({ value: x, label: iso(`${x}×`) })), String(p.speedStep), (v) => up('speedStep', Number(v)))),
+      row(t('settings.defaultSpeed'), '', selectEl(['0.5', '0.75', '1', '1.25', '1.5', '2'].map((x) => ({ value: x, label: iso(`${x}×`) })), String(p.defaultSpeed), (v) => up('defaultSpeed', Number(v)))),
       row(t('settings.volumeStep'), t('settings.volumeStepDesc'), num(p.volumeStep, 1, 25, 1, (v) => up('volumeStep', v), '%'))),
     h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '6px' } }, t('settings.behaviour')),
       row(t('settings.autoplayNext'), t('settings.autoplayNextDesc'), sw(p.autoplayNext, (v) => up('autoplayNext', v))),

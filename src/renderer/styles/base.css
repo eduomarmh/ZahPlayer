@@ -44,3 +44,5 @@ html[dir="rtl"] .i.flip { transform: scaleX(-1); }
 .sp { height: 14px; }
 .nowrap { white-space: nowrap; }
 .nodrag { -webkit-app-region: no-drag; }
+input[type="range"] { accent-color: var(--accent); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
