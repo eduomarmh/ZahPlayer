@@ -161,3 +161,4 @@ html[dir="rtl"] .progress.ind i { animation-direction: reverse; }
 .chip.pick:hover { border-color: var(--accent); color: var(--text); }
 .est { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--accent); }
 .est[hidden] { display: none; }
+.select.qrow { width: 118px; height: 30px; padding-block: 0; font-size: 12px; flex: none; }

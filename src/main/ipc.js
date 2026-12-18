@@ -116,8 +116,19 @@ function registerIpc({ getWindow, sendOpen }) {
     const s = settings.get();
     const base = spec.baseDir || s.downloadDir;
     const outputDir = spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base;
-    const full = { ...s.download, ...spec, outputDir };
-    return jobs.add({ type: 'download', title: spec.title || spec.url, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: full });
+    const add = (sp, title) => jobs.add({ type: 'download', title, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: { ...s.download, ...sp, outputDir } });
+    // per-video quality: one job per distinct quality, all writing into the same playlist folder
+    if (spec.kind === 'playlist' && spec.itemQualities && Object.keys(spec.itemQualities).length && spec.items?.length) {
+      const groups = new Map();
+      for (const i of spec.items) { const q = spec.itemQualities[i] || spec.quality; (groups.get(q) || groups.set(q, []).get(q)).push(i); }
+      let last;
+      for (const [q, items] of groups) {
+        const label = q === 'best' ? 'Best' : `${q}p`;
+        last = add({ ...spec, quality: q, items, count: items.length, itemQualities: null }, groups.size > 1 ? `${spec.title || spec.url} · ${label}` : (spec.title || spec.url));
+      }
+      return last;
+    }
+    return add(spec, spec.title || spec.url);
   });
   handle('dl:stream', async (url, quality) => {
     const r = await ytdlp.streamUrl(url, quality);
