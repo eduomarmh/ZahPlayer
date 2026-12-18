@@ -7,6 +7,7 @@ import { playQueue, playInContext, openPaths } from '../playback.js';
 import { navigate } from '../shell.js';
 import { toast, promptDialog, selectEl, menuFor } from '../ui.js';
 import { pasteLinkDialog } from './home.js';
+import { downloadMissing } from '../dialogs/missing.js';
 
 /* ------------------------------ all playlists ------------------------------ */
 export async function libraryView(root) {
@@ -82,6 +83,7 @@ export async function playlistView(root, route) {
         more),
       h('div', { class: 'row', style: { marginTop: '10px', flexWrap: 'wrap' } },
         h('button', { class: 'btn sm ghost', onclick: () => api('app:showInFolder', dir) }, icon('folder-open', 'sm'), t('common.showInFolder')),
+        h('button', { class: 'btn sm ghost', onclick: () => downloadMissing(dir) }, icon('download', 'sm'), t('missing.button')),
         h('button', { class: 'btn sm ghost', onclick: async () => {
           const files = await api('app:pickFiles');
           if (!files.length) return;

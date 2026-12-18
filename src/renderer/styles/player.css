@@ -164,9 +164,11 @@ html[dir="rtl"] .zp-menu { direction: rtl; }
 .zp-mini { position: absolute; inset: 0; z-index: 9; display: none; opacity: 0; transition: opacity .15s; background: linear-gradient(rgba(0,0,0,.55), transparent 40%, transparent 55%, rgba(0,0,0,.6)); }
 .zp[data-mode="mini"] .zp-mini { display: block; }
 .zp[data-mode="mini"]:hover .zp-mini { opacity: 1; }
-.zp-mini .mt { position: absolute; top: 8px; inset-inline: 12px; display: flex; gap: 4px; align-items: center; }
+.zp-mini .mt { position: absolute; top: 8px; inset-inline: 12px; display: flex; gap: 4px; align-items: center; z-index: 2; }
+.zp-mini .mt .zp-b { cursor: pointer; }
 .zp-mini .mt .tt { flex: 1; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zp-mini .mc { position: absolute; inset: 0; display: grid; place-items: center; }
+.zp-mini .mc { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.zp-mini .mc .zp-b { pointer-events: auto; cursor: pointer; }
 .zp-mini .mc .zp-b { width: 56px; height: 56px; background: rgba(0,0,0,.5); }
 .zp-mini .mp { position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.25); }
 .zp-mini .mp i { display: block; height: 100%; background: var(--accent); width: 0; }

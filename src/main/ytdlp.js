@@ -209,7 +209,7 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) && v !== 'NA
  * Run a download. ctx = { update(patch), setKill(fn) }.
  * Resolves with { output, outputs, folder }.
  */
-function download(spec, ctx) {
+function downloadOnce(spec, ctx) {
   const bin = deps.ytdlpPath();
   if (!bin) return Promise.reject(engineError());
   const printFile = path.join(dirs.tmp, `${hash(spec.url + Date.now())}.paths`);
@@ -306,9 +306,54 @@ function download(spec, ctx) {
         if (/no such option: --js-runtimes/i.test(errLines.join('\n'))) { state.noJs = true; e.code = 'RETRY_NO_JS'; }
         return reject(e);
       }
-      resolve({ output: outputs[outputs.length - 1] || '', outputs, folder: spec.outputDir, partial: code !== 0 });
+      resolve({ output: outputs[outputs.length - 1] || '', outputs, folder: spec.outputDir, partial: code !== 0, errors: errLines.filter((l) => /^ERROR:/i.test(l)) });
     });
   });
+}
+
+
+const indexOfFile = (f) => { const m = path.basename(f).match(/^(\d+)\s-\s/); return m ? Number(m[1]) : 0; };
+
+/**
+ * Download with a safety net: when some playlist items fail (typically because of subtitles / cover embedding
+ * or a temporary YouTube hiccup) the missing ones are retried once without those extras, and anything that
+ * still fails is reported so the user can see it and use "Download missing".
+ */
+async function download(spec, ctx) {
+  const expected = spec.kind === 'playlist' && spec.indexPrefix !== false
+    ? (spec.items?.length ? spec.items.map(Number) : (spec.count ? Array.from({ length: spec.count }, (_, i) => i + 1) : []))
+    : [];
+  const hasExtras = (spec.mode !== 'audio' && spec.subtitles && spec.subtitles !== 'none') || spec.embedThumbnail;
+  let first;
+  let firstErr = null;
+  try { first = await downloadOnce(spec, ctx); } catch (err) {
+    if (['PAUSED', 'CANCELLED', 'RETRY_NO_JS'].includes(err.code) || !expected.length || !hasExtras) throw err;
+    firstErr = err;
+    first = { output: '', outputs: [], folder: spec.outputDir, partial: true, errors: [`ERROR: ${err.message}`] };
+  }
+  if (!expected.length) return first;
+
+  let outputs = first.outputs;
+  let errors = first.errors || [];
+  let missing = expected.filter((i) => !new Set(outputs.map(indexOfFile)).has(i));
+  if (missing.length) {
+    ctx.update({ phase: 'downloading', detail: '', progress: 0 });
+    try {
+      const second = await downloadOnce({ ...spec, items: missing, count: missing.length, subtitles: 'none', embedThumbnail: false }, ctx);
+      outputs = outputs.concat(second.outputs);
+      errors = errors.concat(second.errors || []);
+    } catch (err) {
+      if (['PAUSED', 'CANCELLED'].includes(err.code)) throw err;
+      if (!outputs.length) throw firstErr || err;
+      errors.push(`ERROR: ${err.message}`);
+    }
+    const got = new Set(outputs.map(indexOfFile));
+    missing = expected.filter((i) => !got.has(i));
+  }
+  return {
+    output: outputs[outputs.length - 1] || '', outputs, folder: spec.outputDir, partial: missing.length > 0,
+    report: missing.length ? { partial: true, missing, errors: errors.slice(-8) } : null,
+  };
 }
 
 /** Resolve a directly playable URL for "watch now" (single progressive stream). */

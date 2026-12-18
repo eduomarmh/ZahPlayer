@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { state, bus } from '../bus.js';
 import { playInContext, openPaths } from '../playback.js';
 import { navigate } from '../shell.js';
+import { downloadMissing } from '../dialogs/missing.js';
 
 const TYPE_ICON = { download: 'download', repair: 'wand-sparkles', compress: 'shrink', convert: 'refresh-cw', trim: 'scissors', analyze: 'activity' };
 
@@ -78,6 +79,13 @@ export function jobCard(job, { renderReport } = {}) {
 
     mount(body);
     if (j.status === 'done' && renderReport) { const r = renderReport(j); if (r) body.append(r); }
+    if (j.status === 'done' && j.type === 'download' && j.report?.partial) {
+      const miss = j.report.missing || [];
+      body.append(h('div', { class: 'row', style: { gap: '10px', flexWrap: 'wrap' } },
+        h('span', { class: 'chip err' }, t('jobs.partial', { n: miss.length })),
+        j.folder ? h('button', { class: 'btn sm', onclick: () => downloadMissing(j.folder) }, icon('download', 'sm'), t('missing.button')) : null));
+      if (j.report.errors?.length) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.report.errors.join('\n'))));
+    }
     if (j.status === 'error' && j.error?.detail) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.error.detail)));
 
     const a = [];

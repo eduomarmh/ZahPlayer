@@ -9,6 +9,7 @@ const jobs = require('./jobs');
 const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const deps = require('./deps');
+const playlist = require('./playlist');
 const { dirs } = require('./paths');
 const { safeName, isMedia } = require('./util');
 
@@ -115,7 +116,8 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('dl:start', (spec) => {
     const s = settings.get();
     const base = spec.baseDir || s.downloadDir;
-    const outputDir = spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base;
+    const outputDir = spec.outputDirExact || (spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base);
+    if (spec.kind === 'playlist') playlist.saveMeta(outputDir, { url: spec.url, title: spec.playlistTitle || spec.title, options: playlist.pickOptions(spec) });
     const add = (sp, title) => jobs.add({ type: 'download', title, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: { ...s.download, ...sp, outputDir } });
     // per-video quality: one job per distinct quality, all writing into the same playlist folder
     if (spec.kind === 'playlist' && spec.itemQualities && Object.keys(spec.itemQualities).length && spec.items?.length) {
@@ -130,6 +132,9 @@ function registerIpc({ getWindow, sendOpen }) {
     }
     return add(spec, spec.title || spec.url);
   });
+  handle('pl:meta', (dir) => playlist.readMeta(dir));
+  handle('pl:setUrl', (dir, url) => playlist.saveMeta(dir, { url }));
+  handle('pl:missing', (dir, url) => playlist.missing(dir, String(url).trim()));
   handle('dl:stream', async (url, quality) => {
     const r = await ytdlp.streamUrl(url, quality);
     return r;

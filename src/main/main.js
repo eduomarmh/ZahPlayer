@@ -156,7 +156,10 @@ if (app.requestSingleInstanceLock()) {
     jobs.init();
     registerProtocol();
     registerIpc({ getWindow: () => win, sendOpen });
-    session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+    // everything is denied except HTML fullscreen (the player's fullscreen button) for our own pages
+    const ours = (u) => String(u || '').startsWith('zah://app/');
+    session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => cb(perm === 'fullscreen' && ours(details?.requestingUrl)));
+    session.defaultSession.setPermissionCheckHandler((_wc, perm, origin, details) => perm === 'fullscreen' && (ours(origin) || ours(details?.requestingUrl)));
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
     nativeTheme.themeSource = 'dark';
     pendingOpen = argsToPaths(process.argv.slice(isDev ? 2 : 1));

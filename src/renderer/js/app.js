@@ -61,6 +61,53 @@ function updateMini() {
   } else slot.classList.remove('on');
 }
 
+
+/* ------------------------------ draggable mini player ------------------------------ */
+function initMiniDrag() {
+  const slot = $('#mini-slot');
+  const KEY = 'zah.miniPos';
+  let pos = null;
+  try { pos = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* ignore */ }
+  const clampPos = (x, y) => {
+    const r = slot.getBoundingClientRect();
+    return { x: Math.min(Math.max(0, x), Math.max(0, window.innerWidth - r.width)), y: Math.min(Math.max(48, y), Math.max(48, window.innerHeight - r.height)) };
+  };
+  const place = (x, y) => {
+    const c = clampPos(x, y);
+    slot.style.insetInlineEnd = 'auto'; slot.style.bottom = 'auto'; slot.style.right = 'auto';
+    slot.style.left = `${c.x}px`; slot.style.top = `${c.y}px`;
+    return c;
+  };
+  if (pos) { slot.style.left = `${pos.x}px`; slot.style.top = `${pos.y}px`; slot.style.insetInlineEnd = 'auto'; slot.style.right = 'auto'; slot.style.bottom = 'auto'; }
+  // keep a remembered position inside the window whenever the mini player shows up
+  new MutationObserver(() => { if (slot.classList.contains('on') && slot.style.left) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); }).observe(slot, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => { if (slot.style.left && slot.classList.contains('on')) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); });
+
+  let drag = null; let moved = false;
+  slot.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    const r = slot.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
+    moved = false;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
+    if (!moved) { moved = true; slot.classList.add('dragging'); }
+    pos = place(e.clientX - drag.dx, e.clientY - drag.dy);
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    slot.classList.remove('dragging');
+    if (moved && pos) { try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch { /* ignore */ } }
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  // a drag must not count as a click (the click would expand the player)
+  slot.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+
 /* ------------------------------ keyboard ------------------------------ */
 const isTyping = (el) => el && (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(el.type) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 const MINI_SAFE = new Set(['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'mute', 'nextItem', 'prevItem']);
@@ -150,6 +197,7 @@ function rebuildPlayerChrome() {
   player.stop();
   player = new Player(cb);
   initPlayback(player, navigate);
+  initMiniDrag();
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
 
@@ -164,7 +212,7 @@ async function boot() {
   player = new Player({
     onNext: () => next(), onPrev: () => prev(), hasNext, hasPrev, peekNext,
     onExpand: () => navigate('#/watch'),
-    onClose: () => { player.cb.miniClosed = true; player.stop(); $('#mini-slot').classList.remove('on'); },
+    onClose: () => { player.cb.miniClosed = true; $('#mini-slot').classList.remove('on'); try { player.stop(); } catch (e) { console.error(e); } },
     onMiniToggle: () => (state.route.name === 'watch' ? navigate(lastRoute === '#/watch' ? '#/home' : lastRoute) : navigate('#/watch')),
     onModeChange: () => bus.emit('player:mode'),
     onInstallEngine: () => navigate('#/settings/engines'),
