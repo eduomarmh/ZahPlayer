@@ -1,0 +1,160 @@
+'use strict';
+const { ipcMain, dialog, shell, clipboard, nativeTheme, app } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const settings = require('./settings');
+const library = require('./library');
+const jobs = require('./jobs');
+const ff = require('./ffmpeg');
+const ytdlp = require('./ytdlp');
+const deps = require('./deps');
+const { dirs } = require('./paths');
+const { safeName, isMedia } = require('./util');
+
+const mediaUrl = (p) => `zah://app/media?p=${encodeURIComponent(p)}`;
+
+function registerIpc({ getWindow, sendOpen }) {
+  const win = () => getWindow();
+  const emit = (ch, ...a) => { const w = win(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
+
+  /** Every handler answers with an envelope so error codes survive the IPC boundary. */
+  const handle = (channel, fn) => {
+    ipcMain.handle(channel, async (_e, ...args) => {
+      try { return { ok: true, data: await fn(...args) }; } catch (err) {
+        return { ok: false, error: { code: err.code || 'ERROR', message: err.message || String(err), detail: err.detail || '' } };
+      }
+    });
+  };
+
+  /* ------------------------------ settings ------------------------------ */
+  handle('settings:get', () => ({
+    settings: settings.get(), defaults: settings.defaults, platform: process.platform, version: app.getVersion(),
+    locale: app.getLocale(), paths: { videos: dirs.videos, userData: dirs.data },
+  }));
+  handle('settings:set', (patch) => { const s = settings.set(patch); emit('settings:changed', s); return s; });
+
+  /* -------------------------------- app --------------------------------- */
+  handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
+  handle('app:showInFolder', (p) => { if (fs.existsSync(p)) { const st = fs.statSync(p); if (st.isDirectory()) return shell.openPath(p); shell.showItemInFolder(p); } });
+  handle('app:openPath', (p) => shell.openPath(p));
+  handle('app:pickFiles', async (opts = {}) => {
+    const r = await dialog.showOpenDialog(win(), {
+      properties: ['openFile', ...(opts.multiple === false ? [] : ['multiSelections'])],
+      filters: opts.filters || [{ name: 'Media', extensions: ['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v', 'flv', 'wmv', 'mpg', 'mpeg', 'ts', 'm2ts', '3gp', 'ogv', 'mp3', 'm4a', 'flac', 'wav', 'ogg', 'opus', 'aac', 'wma'] }, { name: 'All files', extensions: ['*'] }],
+    });
+    return r.canceled ? [] : r.filePaths;
+  });
+  handle('app:pickFolder', async (opts = {}) => {
+    const r = await dialog.showOpenDialog(win(), { properties: ['openDirectory', 'createDirectory'], defaultPath: opts.defaultPath });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  handle('app:readClipboard', () => clipboard.readText());
+  handle('app:writeClipboard', (t) => clipboard.writeText(String(t)));
+  handle('app:setTitleBar', ({ color, symbol, light }) => {
+    nativeTheme.themeSource = light ? 'light' : 'dark';
+    const w = win();
+    if (!w) return;
+    try { if (process.platform !== 'darwin') w.setTitleBarOverlay({ color, symbolColor: symbol, height: 48 }); } catch { /* unsupported */ }
+    w.setBackgroundColor(color);
+  });
+  handle('app:saveImage', (dataUrl, name) => {
+    const m = /^data:image\/(png|jpeg);base64,(.+)$/.exec(dataUrl || '');
+    if (!m) throw new Error('Bad image');
+    const dir = path.join(dirs.pictures, 'ZahPlayer');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = library.uniquePath(dir, safeName(name || 'Screenshot'), m[1] === 'png' ? '.png' : '.jpg');
+    fs.writeFileSync(file, Buffer.from(m[2], 'base64'));
+    return file;
+  });
+  handle('app:version', () => app.getVersion());
+
+  /* ------------------------------- library ------------------------------ */
+  handle('lib:scan', () => library.scan());
+  handle('lib:list', (dir, sort) => library.list(dir, sort));
+  handle('lib:recent', () => library.recent());
+  handle('lib:search', (q) => library.search(q));
+  handle('lib:continue', () => library.continueWatching());
+  handle('lib:card', async (file) => {
+    const c = await library.cardInfo(file);
+    return c && { ...c, thumb: c.thumb ? mediaUrl(c.thumb) : null };
+  });
+  handle('lib:createPlaylist', (name, parent) => library.createPlaylist(name, parent));
+  handle('lib:rename', (target, name) => library.rename(target, name));
+  handle('lib:trash', (paths) => library.trash(paths));
+  handle('lib:addFiles', (dest, files, move) => library.addFiles(dest, files, move));
+  handle('lib:resolveOpen', (paths) => library.resolveOpen(paths));
+  handle('lib:describe', (paths) => library.describe(paths));
+  handle('lib:isMedia', (p) => isMedia(p));
+
+  handle('progress:set', (file, pos, dur) => library.setProgress(file, pos, dur));
+  handle('progress:get', (file) => library.getProgress(file));
+  handle('progress:clear', (file) => library.clearProgress(file));
+
+  /* ------------------------------- playback ----------------------------- */
+  handle('play:prepare', async (file, minLevel = 0, audioTrack = 0) => {
+    const onProgress = (p) => emit('prepare:progress', { file, fraction: p.fraction, speed: p.speed, eta: p.eta });
+    const r = await ff.prepare(file, { minLevel, onProgress, audioTrack });
+    const subs = [];
+    try {
+      for (const s of await ff.subtitlesFor(file)) subs.push({ id: s.id, lang: s.lang, label: s.label, url: mediaUrl(s.file), external: true });
+      for (const s of await ff.embeddedSubtitles(file, r.info)) subs.push({ id: s.id, lang: s.lang, label: s.label, url: mediaUrl(s.file), external: false });
+    } catch { /* subtitles are optional */ }
+    return { level: r.level, url: mediaUrl(r.file), info: r.info, subtitles: subs, cached: !!r.cached };
+  });
+  handle('play:subtitleFile', async (file) => {
+    const s = await ff.convertSubtitleFile(file);
+    return { id: s.id, lang: s.lang, label: s.label, url: mediaUrl(s.file), external: true };
+  });
+  handle('play:cancel', (file) => ff.cancelPrepare(file));
+  handle('play:probe', (file) => ff.probe(file));
+  handle('play:mediaUrl', (file) => mediaUrl(file));
+
+  /* ------------------------------ downloads ----------------------------- */
+  handle('dl:info', (url, opts) => ytdlp.info(String(url).trim(), opts || {}));
+  handle('dl:start', (spec) => {
+    const s = settings.get();
+    const base = spec.baseDir || s.downloadDir;
+    const outputDir = spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base;
+    const full = { ...s.download, ...spec, outputDir };
+    return jobs.add({ type: 'download', title: spec.title || spec.url, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: full });
+  });
+  handle('dl:stream', async (url, quality) => {
+    const r = await ytdlp.streamUrl(url, quality);
+    return r;
+  });
+
+  /* -------------------------------- jobs -------------------------------- */
+  handle('jobs:list', () => jobs.list());
+  handle('jobs:cancel', (id) => jobs.cancel(id));
+  handle('jobs:pause', (id) => jobs.pause(id));
+  handle('jobs:resume', (id) => jobs.resume(id));
+  handle('jobs:remove', (id) => jobs.remove(id));
+  handle('jobs:clearFinished', () => jobs.clearFinished());
+
+  /* -------------------------------- tools ------------------------------- */
+  handle('tools:start', (type, spec) => {
+    if (!spec?.input || !fs.existsSync(spec.input)) { const e = new Error('Input file not found'); e.code = 'NO_INPUT'; throw e; }
+    const title = path.basename(spec.input);
+    return jobs.add({ type, title, subtitle: type, spec });
+  });
+
+  /* -------------------------------- deps -------------------------------- */
+  handle('deps:status', () => deps.status());
+  handle('deps:installYtdlp', async () => {
+    const r = await deps.installYtdlp((f) => emit('deps:progress', { name: 'ytdlp', fraction: f }));
+    emit('deps:progress', { name: 'ytdlp', fraction: 1, done: true });
+    return r;
+  });
+  handle('deps:installFfmpeg', async () => {
+    const r = await deps.installFfmpeg((f) => emit('deps:progress', { name: 'ffmpeg', fraction: f }));
+    emit('deps:progress', { name: 'ffmpeg', fraction: 1, done: true });
+    return r;
+  });
+  handle('deps:latestYtdlp', () => deps.latestYtdlpVersion());
+  handle('deps:resetJs', () => { ytdlp.state.noJs = false; });
+
+  void sendOpen;
+}
+
+module.exports = { registerIpc };

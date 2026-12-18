@@ -1,0 +1,129 @@
+{
+  "name": "zahplayer",
+  "productName": "ZahPlayer",
+  "version": "1.0.0",
+  "description": "ZahPlayer — a universal video player, downloader and media toolkit.",
+  "author": "ZahPlayer",
+  "license": "MIT",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:linux": "electron . --no-sandbox",
+    "assets": "node scripts/build-assets.js",
+    "dist:win": "npm run assets && node scripts/stage-bin.js win32 x64 && electron-builder --win --x64",
+    "dist:mac": "npm run assets && node scripts/stage-bin.js darwin arm64 && electron-builder --mac",
+    "dist:linux": "npm run assets && node scripts/stage-bin.js linux x64 && electron-builder --linux",
+    "test": "electron scripts/selftest.js",
+    "stage:win": "node scripts/stage-bin.js win32 x64",
+    "test:linux": "electron scripts/selftest.js --no-sandbox"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "lucide-static": "^1.94.0",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "build": {
+    "appId": "app.zahplayer.desktop",
+    "productName": "ZahPlayer",
+    "copyright": "ZahPlayer",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp4",
+          "mkv",
+          "webm",
+          "avi",
+          "mov",
+          "m4v",
+          "flv",
+          "wmv",
+          "mpg",
+          "mpeg",
+          "ts",
+          "m2ts",
+          "3gp",
+          "ogv",
+          "mp3",
+          "m4a",
+          "flac",
+          "wav",
+          "ogg",
+          "opus",
+          "aac"
+        ],
+        "name": "Media file",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true,
+      "extraResources": [
+        {
+          "from": "build/bin/win32",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "shortcutName": "ZahPlayer"
+    },
+    "mac": {
+      "category": "public.app-category.video",
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "build/bin/darwin",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "extraResources": [
+        {
+          "from": "build/bin/linux",
+          "to": "bin",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": {}
+}

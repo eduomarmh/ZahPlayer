@@ -1,0 +1,185 @@
+{
+  "language": "auto",
+  "theme": "dark",
+  "accent": "#F5A524",
+  "libraryRoots": [],
+  "downloadDir": "",
+  "toolsDir": "",
+  "player": {
+    "skipShort": 5,
+    "skipLong": 10,
+    "doubleTapSkip": 10,
+    "volumeStep": 5,
+    "speedStep": 0.25,
+    "defaultSpeed": 1,
+    "defaultVolume": 100,
+    "autoplayNext": true,
+    "rememberPosition": true,
+    "hoverPreview": true,
+    "autoHideControls": 3,
+    "subtitleSize": 100,
+    "subtitleBackground": 50,
+    "autoplayOnOpen": true,
+    "openWithSiblings": false,
+    "transcodeUnsupported": true,
+    "hardwareDecode": true,
+    "holdSpeed": 2,
+    "holdDelay": 300,
+    "dblClick": "fullscreen",
+    "holdToSpeed": true
+  },
+  "download": {
+    "concurrency": 2,
+    "rateLimit": "",
+    "cookiesBrowser": "",
+    "mode": "video",
+    "videoQuality": "1080",
+    "videoContainer": "mp4",
+    "audioFormat": "mp3",
+    "audioBitrate": "192",
+    "subtitles": "none",
+    "subtitleLangs": "ar,en",
+    "embedThumbnail": false,
+    "embedMetadata": true,
+    "playlistIndexPrefix": true,
+    "proxy": ""
+  },
+  "ui": {
+    "sidebarCollapsed": false,
+    "librarySort": "name",
+    "libraryView": "grid"
+  },
+  "shortcuts": {
+    "playPause": [
+      "KeyK",
+      "Space"
+    ],
+    "seekBackShort": [
+      "ArrowLeft"
+    ],
+    "seekForwardShort": [
+      "ArrowRight"
+    ],
+    "seekBackLong": [
+      "KeyJ"
+    ],
+    "seekForwardLong": [
+      "KeyL"
+    ],
+    "volumeUp": [
+      "ArrowUp"
+    ],
+    "volumeDown": [
+      "ArrowDown"
+    ],
+    "mute": [
+      "KeyM"
+    ],
+    "fullscreen": [
+      "KeyF"
+    ],
+    "theater": [
+      "KeyT"
+    ],
+    "miniplayer": [
+      "KeyI"
+    ],
+    "pip": [
+      "Alt+KeyP"
+    ],
+    "captions": [
+      "KeyC"
+    ],
+    "captionSizeUp": [
+      "Equal"
+    ],
+    "captionSizeDown": [
+      "Minus"
+    ],
+    "speedUp": [
+      "Shift+Period"
+    ],
+    "speedDown": [
+      "Shift+Comma"
+    ],
+    "frameBack": [
+      "Comma"
+    ],
+    "frameForward": [
+      "Period"
+    ],
+    "nextItem": [
+      "Shift+KeyN"
+    ],
+    "prevItem": [
+      "Shift+KeyP"
+    ],
+    "seekStart": [
+      "Home"
+    ],
+    "seekEnd": [
+      "End"
+    ],
+    "loop": [
+      "KeyR"
+    ],
+    "abLoop": [
+      "KeyB"
+    ],
+    "screenshot": [
+      "Alt+KeyS"
+    ],
+    "stats": [
+      "Ctrl+Alt+Shift+KeyD"
+    ],
+    "jump0": [
+      "Digit0",
+      "Numpad0"
+    ],
+    "jump1": [
+      "Digit1",
+      "Numpad1"
+    ],
+    "jump2": [
+      "Digit2",
+      "Numpad2"
+    ],
+    "jump3": [
+      "Digit3",
+      "Numpad3"
+    ],
+    "jump4": [
+      "Digit4",
+      "Numpad4"
+    ],
+    "jump5": [
+      "Digit5",
+      "Numpad5"
+    ],
+    "jump6": [
+      "Digit6",
+      "Numpad6"
+    ],
+    "jump7": [
+      "Digit7",
+      "Numpad7"
+    ],
+    "jump8": [
+      "Digit8",
+      "Numpad8"
+    ],
+    "jump9": [
+      "Digit9",
+      "Numpad9"
+    ],
+    "focusSearch": [
+      "Slash"
+    ],
+    "toggleSidebar": [
+      "Alt+KeyB"
+    ],
+    "speedReset": [
+      "Shift+Digit0"
+    ]
+  }
+}
