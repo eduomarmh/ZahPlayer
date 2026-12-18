@@ -10,9 +10,9 @@
     "start": "electron .",
     "start:linux": "electron . --no-sandbox",
     "assets": "node scripts/build-assets.js",
-    "dist:win": "npm run assets && node scripts/stage-bin.js win32 x64 && electron-builder --win --x64",
-    "dist:mac": "npm run assets && node scripts/stage-bin.js darwin arm64 && electron-builder --mac",
-    "dist:linux": "npm run assets && node scripts/stage-bin.js linux x64 && electron-builder --linux",
+    "dist:win": "npm run assets && node scripts/stage-bin.js win32 x64 && electron-builder --win --x64 --publish never",
+    "dist:mac": "npm run assets && node scripts/stage-bin.js darwin arm64 && electron-builder --mac --publish never",
+    "dist:linux": "npm run assets && node scripts/stage-bin.js linux x64 && electron-builder --linux --publish never",
     "test": "electron scripts/selftest.js",
     "stage:win": "node scripts/stage-bin.js win32 x64",
     "test:linux": "electron scripts/selftest.js --no-sandbox"
