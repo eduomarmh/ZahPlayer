@@ -18,7 +18,7 @@ const RUNNERS = {
 };
 
 const PUBLIC = ['id', 'type', 'title', 'subtitle', 'thumbnail', 'status', 'progress', 'speed', 'eta', 'detail', 'phase', 'item',
-  'output', 'outputs', 'folder', 'error', 'report', 'bytes', 'createdAt', 'startedAt', 'finishedAt', 'spec'];
+  'output', 'outputs', 'folder', 'error', 'report', 'bytes', 'items', 'createdAt', 'startedAt', 'finishedAt', 'spec'];
 
 class Jobs extends EventEmitter {
   constructor() {
@@ -62,7 +62,7 @@ class Jobs extends EventEmitter {
   add({ type, title, subtitle = '', thumbnail = '', spec }) {
     const job = {
       id: crypto.randomUUID(), type, title, subtitle, thumbnail, spec, status: 'queued', progress: 0, speed: '', eta: null,
-      detail: '', phase: '', item: null, output: '', outputs: [], folder: '', error: null, report: null, bytes: 0,
+      detail: '', phase: '', item: null, items: null, output: '', outputs: [], folder: '', error: null, report: null, bytes: 0,
       createdAt: Date.now(), startedAt: 0, finishedAt: 0, _kill: null,
     };
     this.jobs.set(job.id, job);

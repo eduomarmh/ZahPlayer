@@ -27,7 +27,7 @@ export function thumb(item, { badge = true, play = true } = {}) {
   const ph = h('div', { class: 'ph' }, icon(item.kind === 'audio' ? 'music' : 'film'));
   const dur = h('span', { class: 'dur', hidden: !(badge && item.duration > 0) }, item.duration > 0 ? fmtTime(item.duration) : '');
   const pr = item.progress;
-  const prog = pr && pr.dur > 0 && pr.pos > 3 ? h('div', { class: 'prog' }, h('i', { style: { width: `${Math.min(100, (pr.pos / pr.dur) * 100)}%` } })) : null;
+  const prog = pr && pr.dur > 0 && pr.pos > 3 ? h('div', { class: 'prog' }, h('i', { style: { width: `${Math.min(100, Math.max(2, (pr.pos / pr.dur) * 100))}%` } })) : null;
   const el = h('div', { class: 'thumb' }, ph, img, badge ? dur : null, prog, play ? h('div', { class: 'play-hover' }, icon('play', 'fill')) : null);
   const load = async () => {
     const info = await cardInfo(item.path);
@@ -108,13 +108,21 @@ export function playlistMenu(pl, { onChanged } = {}) {
   ];
 }
 
+function watchStatus(item) {
+  const pr = item.progress;
+  if (!pr || !(pr.dur > 0)) return null;
+  if (pr.watched) return h('div', { class: 'ws done' }, icon('circle-check', 'sm'), t('history.finished'));
+  if (pr.pos >= 3) return h('div', { class: 'ws' }, icon('play', 'sm fill'), t('history.stoppedAt', { time: fmtTime(pr.pos) }), h('span', { class: 'faint' }, ` / ${fmtTime(pr.dur)}`));
+  return null;
+}
+
 export function videoRow(item, index, { current = false, onPlay, onChanged, showMore = true } = {}) {
   const more = showMore ? h('button', { class: 'ibtn sm', 'aria-label': t('common.more'), onclick: (e) => { e.stopPropagation(); menuFor(more, itemMenuItems(item, { onChanged })); } }, icon('ellipsis-vertical')) : null;
   return h('div', { class: `vrow ${current ? 'current' : ''}`, tabindex: '0', onclick: () => onPlay?.(item, index), onkeydown: (e) => { if (e.key === 'Enter') onPlay?.(item, index); },
     oncontextmenu: (e) => { e.preventDefault(); contextMenu(e.clientX, e.clientY, itemMenuItems(item, { onChanged })); } },
   h('div', { class: 'idx' }, current ? icon('play', 'fill sm') : String(index + 1)),
   thumb(item, { play: false }),
-  h('div', { style: { minWidth: 0 } }, h('div', { class: 't clamp2', dir: 'auto' }, item.name), h('div', { class: 's' }, `${fmtBytes(item.size)} · ${item.ext?.toUpperCase() || ''}`)),
+  h('div', { style: { minWidth: 0 } }, h('div', { class: 't clamp2', dir: 'auto' }, item.name), h('div', { class: 's' }, `${fmtBytes(item.size)} · ${item.ext?.toUpperCase() || ''}`), watchStatus(item)),
   more);
 }
 

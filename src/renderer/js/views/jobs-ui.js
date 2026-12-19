@@ -5,6 +5,7 @@ import { state, bus } from '../bus.js';
 import { playInContext, openPaths } from '../playback.js';
 import { navigate } from '../shell.js';
 import { downloadMissing } from '../dialogs/missing.js';
+import { playlistDetail } from './pl-detail.js';
 
 const TYPE_ICON = { download: 'download', repair: 'wand-sparkles', compress: 'shrink', convert: 'refresh-cw', trim: 'scissors', analyze: 'activity' };
 
@@ -42,7 +43,8 @@ export function jobCard(job, { renderReport } = {}) {
   const stat = h('div', { class: 'jc-stat' });
   const body = h('div', { class: 'jc-extra' });
   const actions = h('div', { class: 'jc-actions' });
-  const el = h('div', { class: 'jc' }, thumbEl, h('div', { class: 'grow col', style: { gap: '6px' } }, title, sub, progress, stat, body), actions);
+  const detail = playlistDetail();
+  const el = h('div', { class: 'jc' }, thumbEl, h('div', { class: 'grow col', style: { gap: '6px', minWidth: 0 } }, title, sub, progress, stat, detail.el, body), actions);
 
   const btn = (ic, label, fn, cls = '') => h('button', { class: `ibtn ${cls}`, title: label, 'aria-label': label, onclick: fn }, icon(ic));
 
@@ -77,6 +79,7 @@ export function jobCard(job, { renderReport } = {}) {
     if (j.status === 'error') s.push(h('span', { style: { color: 'var(--danger)', flex: 1, minWidth: 0 }, class: 'clamp2' }, errorMessage(j)));
     mount(stat, ...s);
 
+    detail.render(j.type === 'download' && j.spec?.kind === 'playlist' ? j : null);
     mount(body);
     if (j.status === 'done' && renderReport) { const r = renderReport(j); if (r) body.append(r); }
     if (j.status === 'done' && j.type === 'download' && j.report?.partial) {

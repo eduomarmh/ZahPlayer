@@ -75,6 +75,7 @@ export function renderSidebar(route) {
   mount(side,
     item('home', 'house', t('nav.home')),
     item('library', 'library', t('nav.library')),
+    item('history', 'history', t('nav.history')),
     item('downloads', 'download', t('nav.downloads'), active ? h('span', { class: 'badge' }, String(active)) : null),
     item('tools', 'wrench', t('nav.tools')),
     item('settings', 'settings', t('nav.settings')),

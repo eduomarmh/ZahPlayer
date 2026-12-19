@@ -14,10 +14,11 @@ import { homeView } from './views/home.js';
 import { libraryView, playlistView, searchView } from './views/library.js';
 import { watchView } from './views/watch.js';
 import { downloadsView } from './views/downloads.js';
+import { historyView } from './views/history.js';
 import { toolsView } from './views/tools.js';
 import { settingsView } from './views/settings.js';
 
-const VIEWS = { home: homeView, library: libraryView, playlist: playlistView, search: searchView, watch: watchView, downloads: downloadsView, tools: toolsView, settings: settingsView };
+const VIEWS = { home: homeView, library: libraryView, playlist: playlistView, search: searchView, watch: watchView, downloads: downloadsView, history: historyView, tools: toolsView, settings: settingsView };
 
 let player;
 let cleanup = null;

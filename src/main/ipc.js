@@ -76,6 +76,9 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('lib:recent', () => library.recent());
   handle('lib:search', (q) => library.search(q));
   handle('lib:continue', () => library.continueWatching());
+  handle('lib:history', () => library.history());
+  handle('lib:historyRemove', (files) => library.removeHistory(files));
+  handle('lib:historyClear', () => library.clearHistory());
   handle('lib:card', async (file) => {
     const c = await library.cardInfo(file);
     return c && { ...c, thumb: c.thumb ? mediaUrl(c.thumb) : null };

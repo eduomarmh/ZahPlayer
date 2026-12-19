@@ -147,6 +147,30 @@ function continueWatching(limit = 12) {
   return out;
 }
 
+
+/* ------------------------------ watch history ---------------------------- */
+
+function history(limit = 600) {
+  const out = [];
+  const entries = Object.entries(progressStore.data).filter(([, v]) => v && v.dur > 0).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  for (const [p, v] of entries) {
+    const finished = v.pos / v.dur > 0.92;
+    if (!finished && v.pos < 3 && !v.done) continue;
+    let st;
+    try { st = fs.statSync(p); } catch { continue; /* file was removed */ }
+    out.push({
+      path: p, name: path.basename(p, path.extname(p)), ext: extOf(p), size: st.size, mtime: st.mtimeMs, kind: isVideo(p) ? 'video' : 'audio',
+      duration: v.dur, playlist: path.basename(path.dirname(p)), playlistPath: path.dirname(p),
+      progress: { pos: v.pos, dur: v.dur, watched: finished },
+      history: { t: v.t || 0, first: v.s || v.t || 0, done: v.done || (finished ? v.t : 0) || 0, times: v.n || (finished || v.done ? 1 : 0), status: finished || (v.pos < 3 && v.done) ? 'finished' : 'progress' },
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+const removeHistory = (files) => { for (const f of [].concat(files)) progressStore.delete(f); };
+const clearHistory = () => { for (const k of Object.keys(progressStore.data)) progressStore.delete(k); };
+
 /* ------------------------------ card info ---------------------------- */
 
 async function cardInfo(file) {
@@ -169,8 +193,13 @@ async function cardInfo(file) {
 
 function setProgress(file, pos, dur) {
   if (!file || !(dur > 0)) return;
-  if (pos / dur > 0.97 || pos < 3) { progressStore.set(file, { pos: pos / dur > 0.97 ? dur : 0, dur, t: Date.now() }); return; }
-  progressStore.set(file, { pos, dur, t: Date.now() });
+  const prev = progressStore.get(file) || {};
+  const now = Date.now();
+  const finished = pos / dur > 0.97;
+  const wasFinished = prev.dur > 0 && prev.pos / prev.dur > 0.97;
+  const e = { ...prev, pos: finished ? dur : (pos < 3 ? 0 : pos), dur, t: now, s: prev.s || now };
+  if (finished) { e.done = now; if (!wasFinished) e.n = (prev.n || 0) + 1; }
+  progressStore.set(file, e);
 }
 const getProgress = (file) => progressStore.get(file) || null;
 const clearProgress = (file) => progressStore.delete(file);
@@ -273,6 +302,7 @@ function describe(files) {
 }
 
 module.exports = {
+  history, removeHistory, clearHistory,
   init, flush, scan, list, search, recent, continueWatching, cardInfo, setProgress, getProgress, clearProgress,
   createPlaylist, rename, trash, addFiles, resolveOpen, describe, uniquePath, hash,
 };

@@ -39,7 +39,7 @@ export async function downloadMissing(dir) {
     subtitles: o.subtitles || d.subtitles || 'none', subtitleLangs: o.subtitleLangs || d.subtitleLangs || 'ar,en',
     embedThumbnail: o.embedThumbnail ?? d.embedThumbnail, embedMetadata: o.embedMetadata ?? d.embedMetadata,
     indexPrefix: o.indexPrefix ?? (d.playlistIndexPrefix !== false),
-    outputDirExact: dir, playlistTitle: basename(dir), items: r.missing.map((m) => m.index), count: r.missing.length,
+    outputDirExact: dir, playlistTitle: basename(dir), items: r.missing.map((m) => m.index), count: r.missing.length, itemInfo: r.missing,
   });
   toast({ title: t('missing.started', { n: r.missing.length }), kind: 'ok', action: { label: t('nav.downloads'), onClick: () => navigate('#/downloads') } });
 }

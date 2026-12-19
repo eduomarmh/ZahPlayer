@@ -184,6 +184,7 @@ export function openDownloadDialog(url) {
         playlistTitle: opts.playlistTitle, indexPrefix: opts.indexPrefix, count: isPl ? selected.size : 1,
         items: isPl && (selected.size !== info.entries.length || hasOv) ? [...selected].sort((a, b) => a - b) : null,
         itemQualities: hasOv ? overrides : null,
+        itemInfo: isPl ? info.entries.filter((e) => selected.has(e.index)).map((e) => ({ index: e.index, title: e.title, duration: e.duration })) : null,
       };
       await api('dl:start', spec);
       api('settings:set', { download: { mode: opts.mode, videoQuality: opts.quality, videoContainer: opts.container, audioFormat: opts.audioFormat, audioBitrate: opts.audioBitrate, subtitles: opts.subtitles, subtitleLangs: opts.subtitleLangs, embedThumbnail: opts.embedThumbnail, embedMetadata: opts.embedMetadata, playlistIndexPrefix: opts.indexPrefix } });

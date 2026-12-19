@@ -76,6 +76,7 @@ export async function playlistView(root, route) {
       cover,
       h('h1', { dir: 'auto', style: { marginTop: '16px', fontSize: '22px' } }, data.name),
       h('div', { class: 'muted', style: { marginTop: '6px' } }, [t('library.videosCount', { n: items.length }), total ? fmtDurationLong(total) : null, fmtBytes(size)].filter(Boolean).join(' · ')),
+      items.length ? h('div', { class: 'row', style: { marginTop: '8px', gap: '8px', flexWrap: 'wrap' } }, h('span', { class: 'chip ok' }, icon('circle-check', 'sm'), t('history.plFinished', { a: String(items.filter((i) => i.progress?.watched).length), b: String(items.length) })), items.some((i) => i.progress && !i.progress.watched && i.progress.pos >= 3) ? h('span', { class: 'chip accent' }, icon('play', 'sm fill'), t('history.plInProgress', { n: String(items.filter((i) => i.progress && !i.progress.watched && i.progress.pos >= 3).length) })) : null) : null,
       h('div', { class: 'faint mono', style: { marginTop: '6px', wordBreak: 'break-all', direction: 'ltr', textAlign: 'start' } }, dir),
       h('div', { class: 'row', style: { marginTop: '18px', flexWrap: 'wrap' } },
         h('button', { class: 'btn primary', disabled: !items.length, onclick: () => playAll(false) }, icon('play', 'sm fill'), t('library.playAll')),

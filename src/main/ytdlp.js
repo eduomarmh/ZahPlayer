@@ -209,6 +209,14 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) && v !== 'NA
  * Run a download. ctx = { update(patch), setKill(fn) }.
  * Resolves with { output, outputs, folder }.
  */
+/** One entry per playlist video, so the UI can show what happens to each of them. */
+function seedItems(spec) {
+  if (spec.kind !== 'playlist') return null;
+  const info = new Map((spec.itemInfo || []).map((e) => [Number(e.index), e]));
+  const idxs = spec.items?.length ? spec.items.map(Number) : (spec.count ? Array.from({ length: spec.count }, (_, i) => i + 1) : [...info.keys()]);
+  return idxs.sort((a, b) => a - b).map((i) => ({ index: i, title: info.get(i)?.title || '', duration: info.get(i)?.duration || 0, quality: spec.itemQualities?.[i] || spec.quality || '', status: 'queued', pct: 0, size: 0, speed: '', error: '' }));
+}
+
 function downloadOnce(spec, ctx) {
   const bin = deps.ytdlpPath();
   if (!bin) return Promise.reject(engineError());
@@ -227,6 +235,12 @@ function downloadOnce(spec, ctx) {
     let doneItems = 0;
     let curItem = 0;
     let total = spec.kind === 'playlist' ? (spec.items?.length || spec.count || 0) : 1;
+    const tracked = ctx.items || null;
+    const byIdx = new Map((tracked || []).map((it) => [it.index, it]));
+    const passIdx = (spec.items?.length ? spec.items.map(Number) : (spec.count ? Array.from({ length: spec.count }, (_, i) => i + 1) : [...byIdx.keys()])).sort((a, b) => a - b);
+    let started = 0; // playlist index of the video being handled right now
+    const finishPrev = (next) => { const p = byIdx.get(started); if (p && started !== next && (p.status === 'downloading' || p.status === 'processing' || p.status === 'preparing')) { p.status = 'done'; p.pct = 1; p.speed = ''; } };
+    const begin = (idx) => { if (!idx) return; finishPrev(idx); started = idx; const it = byIdx.get(idx); if (it && it.status !== 'downloading' && it.status !== 'processing') { it.status = 'preparing'; it.error = ''; } };
 
     const weights = () => (streams === 2 ? [0.92, 0.08] : Array(streams).fill(1 / streams));
     const handle = (line) => {
@@ -249,6 +263,16 @@ function downloadOnce(spec, ctx) {
         const streamBase = w.slice(0, stream).reduce((x, y) => x + y, 0);
         const itemFrac = status === 'finished' && stream >= streams - 1 ? 1 : streamBase + frac * (w[stream] || 1);
         if (idx && idx !== curItem) { curItem = idx; stream = 0; lastDown = 0; }
+        if (idx) {
+          begin(idx);
+          const it = byIdx.get(idx);
+          if (it) {
+            it.status = status === 'finished' && stream >= streams - 1 ? 'processing' : 'downloading';
+            it.pct = Math.min(1, itemFrac); it.size = tot || it.size;
+            it.speed = status === 'downloading' && speed ? `${(speed / 1048576).toFixed(speed > 10485760 ? 0 : 1)} MB/s` : '';
+            if (!it.title && title) it.title = title;
+          }
+        }
         const items = spec.kind === 'playlist' ? Math.max(1, total) : 1;
         const doneBefore = spec.kind === 'playlist' ? doneItems : 0;
         ctx.update({
@@ -259,18 +283,21 @@ function downloadOnce(spec, ctx) {
           detail: title && spec.kind === 'playlist' ? title : '',
           item: spec.kind === 'playlist' ? { index: doneItems + 1, of: items } : null,
           phase: 'downloading',
+          items: tracked,
         });
       } else if (line.startsWith('ZAHPP|')) {
         const p = line.split('|');
-        ctx.update({ phase: 'processing', detail: p[2] || '', speed: '', eta: null });
+        const it = byIdx.get(started); if (it && it.status !== 'failed') { it.status = 'processing'; it.speed = ''; }
+        ctx.update({ phase: 'processing', detail: p[2] || '', speed: '', eta: null, items: tracked });
       } else {
         const m = line.match(/Downloading (\d+) format\(s\)/);
         if (m) { streams = Math.max(1, Number(m[1])); stream = 0; lastDown = 0; }
         if (/^\[download\] Finished downloading playlist|^\[download\] Downloading item/.test(line)) {
           const mi = line.match(/item (\d+) of (\d+)/);
-          if (mi) { doneItems = Number(mi[1]) - 1; total = Number(mi[2]); stream = 0; lastDown = 0; }
+          if (mi) { doneItems = Number(mi[1]) - 1; total = Number(mi[2]); stream = 0; lastDown = 0; begin(passIdx[Number(mi[1]) - 1]); ctx.update({ items: tracked }); }
         }
         if (/^ERROR:/i.test(line) || /^WARNING:/i.test(line)) errLines.push(line);
+        if (/^ERROR:/i.test(line)) { const it = byIdx.get(started); if (it) { it.status = 'failed'; it.speed = ''; it.error = line.replace(/^ERROR:\s*(\[[^\]]+\]\s*)?/i, '').slice(0, 300); ctx.update({ items: tracked }); } }
         if (/\[(Merger|ExtractAudio|EmbedSubtitle|EmbedThumbnail|Metadata|MoveFiles|FFmpegVideoConvertor|VideoConvertor)\]/.test(line)) {
           ctx.update({ phase: 'processing', speed: '', eta: null });
         }
@@ -296,6 +323,17 @@ function downloadOnce(spec, ctx) {
       let outputs = [];
       try { outputs = fs.readFileSync(printFile, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean); } catch { /* none */ }
       fs.rmSync(printFile, { force: true });
+      if (tracked) {
+        const got = new Set(outputs.map((f) => { const m = path.basename(f).match(/^(\d+)\s-\s/); return m ? Number(m[1]) : 0; }));
+        for (const i of passIdx) {
+          const it = byIdx.get(i); if (!it) continue;
+          if (got.has(i) || (!stopped && spec.indexPrefix === false && code === 0 && it.status !== 'failed')) { it.status = 'done'; it.pct = 1; it.speed = ''; it.error = ''; }
+          else if (!stopped && it.status !== 'queued' && it.status !== 'failed' && spec.indexPrefix !== false) { it.status = 'failed'; it.speed = ''; }
+          else if (!stopped && it.status === 'queued') { it.status = 'failed'; it.error = it.error || ''; }
+          else if (stopped && (it.status === 'downloading' || it.status === 'processing' || it.status === 'preparing')) { it.status = 'queued'; it.speed = ''; }
+        }
+        ctx.update({ items: tracked });
+      }
       if (stopped) { const e = new Error(stopped); e.code = stopped === 'pause' ? 'PAUSED' : 'CANCELLED'; return reject(e); }
       if (code !== 0 && !outputs.length) {
         const msg = lastError(errLines) || `yt-dlp exited with code ${code}`;
@@ -324,6 +362,8 @@ async function download(spec, ctx) {
     ? (spec.items?.length ? spec.items.map(Number) : (spec.count ? Array.from({ length: spec.count }, (_, i) => i + 1) : []))
     : [];
   const hasExtras = (spec.mode !== 'audio' && spec.subtitles && spec.subtitles !== 'none') || spec.embedThumbnail;
+  ctx.items = seedItems(spec);
+  if (ctx.items) ctx.update({ items: ctx.items });
   let first;
   let firstErr = null;
   try { first = await downloadOnce(spec, ctx); } catch (err) {
@@ -337,7 +377,8 @@ async function download(spec, ctx) {
   let errors = first.errors || [];
   let missing = expected.filter((i) => !new Set(outputs.map(indexOfFile)).has(i));
   if (missing.length) {
-    ctx.update({ phase: 'downloading', detail: '', progress: 0 });
+    for (const it of ctx.items || []) if (missing.includes(it.index)) { it.status = 'retrying'; it.pct = 0; it.speed = ''; }
+    ctx.update({ phase: 'downloading', detail: '', progress: 0, items: ctx.items });
     try {
       const second = await downloadOnce({ ...spec, items: missing, count: missing.length, subtitles: 'none', embedThumbnail: false }, ctx);
       outputs = outputs.concat(second.outputs);
