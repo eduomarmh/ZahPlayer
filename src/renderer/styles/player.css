@@ -180,3 +180,27 @@ html[dir="rtl"] .zp-menu { direction: rtl; }
   .zp-chapter-btn, .zp-auto { display: none; }
   .zp-time { font-size: 12.5px; }
 }
+
+/* ---- chapters side panel ---- */
+.zp-chaps { position: absolute; inset-inline-end: 12px; top: 56px; bottom: 78px; width: min(340px, calc(100% - 24px)); z-index: 8; display: none; flex-direction: column; border-radius: 14px; background: rgba(24,24,26,.94); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 40px rgba(0,0,0,.5); overflow: hidden; direction: ltr; }
+html[dir="rtl"] .zp-chaps { direction: rtl; }
+.zp-chaps.on { display: flex; animation: pop .14s var(--ease); }
+.zp[data-mode="mini"] .zp-chaps { display: none; }
+.zp-chaps .ch-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid rgba(255,255,255,.08); font-weight: 600; font-size: 14px; flex: none; }
+.zp-chaps .ch-head .grow { flex: 1; }
+.zp-chaps .ch-head .cnt { opacity: .6; font-weight: 500; font-size: 12px; }
+.zp-chaps .ch-head .zp-b { width: 32px; height: 32px; }
+.zp-chaps .ch-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.ch-row { position: relative; display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; text-align: start; color: #fff; overflow: hidden; }
+.ch-row:hover { background: rgba(255,255,255,.1); }
+.ch-row.on { background: rgba(255,255,255,.14); }
+.ch-row .ch-time { font-size: 12px; font-variant-numeric: tabular-nums; padding: 3px 0; text-align: center; border-radius: 6px; background: rgba(255,255,255,.1); }
+.ch-row.on .ch-time { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.ch-row .ch-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-row .ch-title { font-size: 13.5px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ch-row .ch-dur { font-size: 11.5px; opacity: .6; font-variant-numeric: tabular-nums; }
+.ch-row .ch-prog { position: absolute; inset-inline: 0; bottom: 0; height: 3px; display: none; background: rgba(255,255,255,.12); }
+.ch-row.on .ch-prog { display: block; }
+.ch-row .ch-prog b { display: block; height: 100%; width: 0; background: var(--accent); }
+.zp-chapter-btn.open { background: rgba(255,255,255,.18); }
+.zp-chapter-btn.open svg { transform: rotate(180deg); }

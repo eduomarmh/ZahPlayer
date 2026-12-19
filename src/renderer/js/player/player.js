@@ -23,6 +23,7 @@ export class Player {
     this.subs = [];
     this.activeSub = null;
     this.chapters = [];
+    this.chapOpen = false; this.chapActive = -1;
     this.speed = 1;
     this.baseSpeed = 1;
     this.holdActive = false;
@@ -97,7 +98,7 @@ export class Player {
     el.tot = h('span', { class: 'tot' }, '0:00');
     el.time = h('div', { class: 'zp-time' }, el.cur, h('span', { class: 'sepr' }, '/'), el.tot);
     el.chapterTxt = h('span');
-    el.chapterBtn = h('button', { class: 'zp-chapter-btn', type: 'button', tabindex: '-1', hidden: true, onclick: () => this.menu.open('chapters') }, el.chapterTxt, icon('chevron-right', 'sm flip'));
+    el.chapterBtn = h('button', { class: 'zp-chapter-btn', type: 'button', tabindex: '-1', hidden: true, onclick: (e) => { e.stopPropagation(); this.toggleChapters(); } }, el.chapterTxt, icon('chevron-right', 'sm flip'));
     el.autoSw = h('div', { class: 'sw' }, h('i', null, icon('play', 'fill')));
     el.auto = h('button', { class: 'zp-auto', type: 'button', tabindex: '-1', title: t('player.autoplay'), 'aria-label': t('player.autoplay'), onclick: () => this.toggleAutoplay() }, el.autoSw);
     el.cc = b('subtitles', t('player.captions') + ' (C)', '', { onclick: () => this.perform('captions') });
@@ -112,6 +113,8 @@ export class Player {
     el.controls = h('div', { class: 'zp-controls' }, el.progress, el.bar);
 
     el.menu = h('div', { class: 'zp-menu' });
+    el.chapPanel = h('div', { class: 'zp-chaps', role: 'dialog' });
+    for (const ev of ['click', 'dblclick', 'contextmenu', 'wheel', 'pointerdown']) el.chapPanel.addEventListener(ev, (e) => e.stopPropagation());
     el.ctx = h('div', { class: 'zp-ctx' });
 
     // overlays
@@ -138,7 +141,7 @@ export class Player {
     el.mini = this.buildMini();
 
     this.root = h('div', { class: 'zp', tabindex: '-1', dataset: { state: 'paused', mode: 'default', kind: 'video', controls: '1' } },
-      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.rl, el.rr, el.shade, el.top, el.controls, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
+      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.rl, el.rr, el.shade, el.top, el.controls, el.chapPanel, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
   }
 
   buildMini() {
@@ -286,7 +289,7 @@ export class Player {
   async open(item, { autoplay = true, startAt = null, minLevel = 0, keepAudioTrack = false } = {}) {
     const id = ++this.openId;
     this.saveProgress();
-    this.hideEnd(); this.closeCtx(); this.menu.close();
+    this.hideEnd(); this.closeCtx(); this.menu.close(); this.toggleChapters(false);
     clearTimeout(this.endTimer);
     this.item = item;
     if (!keepAudioTrack) this.audioTrack = 0;
@@ -435,10 +438,57 @@ export class Player {
     this.updateSubStyle();
   }
 
+
+  /* ---- chapters side panel (YouTube-style) ---- */
+  toggleChapters(force) {
+    const want = force === undefined ? !this.chapOpen : !!force;
+    if (want && (this.chapters.length < 2 || this.mini)) return;
+    if (want === this.chapOpen) return;
+    this.chapOpen = want;
+    this.el.chapPanel.classList.toggle('on', want);
+    this.el.chapterBtn.classList.toggle('open', want);
+    if (want) { this.menu.close(); this.closeCtx(); this.renderChapters(); this.showControls(); } else { this.chapActive = -1; this.scheduleHide(); }
+  }
+
+  renderChapters() {
+    const now = this.video.currentTime || 0;
+    const rows = this.chapters.map((c, i) => h('button', { class: 'ch-row', type: 'button', 'data-i': String(i), onclick: () => { this.video.currentTime = c.start; this.markChapter(c.start); } },
+      h('span', { class: 'ch-time' }, fmtTime(c.start)),
+      h('span', { class: 'ch-main' }, h('span', { class: 'ch-title' }, c.title || `${t('player.chapters')} ${i + 1}`), h('span', { class: 'ch-dur' }, fmtTime(c.end - c.start))),
+      h('i', { class: 'ch-prog' }, h('b'))));
+    this.chapList = h('div', { class: 'ch-list' }, rows);
+    mount(this.el.chapPanel,
+      h('div', { class: 'ch-head' }, icon('list-video', 'sm'), h('span', { class: 'grow' }, t('player.chapters'), h('span', { class: 'cnt' }, ` · ${this.chapters.length}`)),
+        h('button', { class: 'zp-b', type: 'button', title: t('common.close'), 'aria-label': t('common.close'), onclick: () => this.toggleChapters(false) }, icon('x', 'sm'))),
+      this.chapList);
+    this.chapActive = -1;
+    this.markChapter(now);
+  }
+
+  markChapter(time) {
+    if (!this.chapList) return;
+    const i = this.chapters.findIndex((c) => time >= c.start && time < c.end);
+    const rows = this.chapList.children;
+    if (i !== this.chapActive) {
+      rows[this.chapActive]?.classList.remove('on');
+      this.chapActive = i;
+      if (rows[i]) {
+        rows[i].classList.add('on');
+        // keep the active row visible by scrolling the list itself (never the page)
+        const lr = this.chapList.getBoundingClientRect(); const rr = rows[i].getBoundingClientRect();
+        if (rr.top < lr.top) this.chapList.scrollTop -= lr.top - rr.top + 6;
+        else if (rr.bottom > lr.bottom) this.chapList.scrollTop += rr.bottom - lr.bottom + 6;
+      }
+    }
+    const c = this.chapters[i];
+    const bar = rows[i]?.querySelector('.ch-prog b');
+    if (c && bar) bar.style.width = `${Math.min(100, ((time - c.start) / (c.end - c.start)) * 100)}%`;
+  }
+
   setMini(v) {
     this.mini = v;
     this.refreshMode();
-    if (v) { this.menu.close(); this.closeCtx(); }
+    if (v) { this.menu.close(); this.closeCtx(); this.toggleChapters(false); }
   }
 
   updateNavButtons() {
@@ -495,6 +545,7 @@ export class Player {
     const ch = this.chapters.length > 1 ? this.chapters.find((c) => t0 >= c.start && t0 < c.end) : null;
     this.el.chapterBtn.hidden = !ch;
     if (ch) this.el.chapterTxt.textContent = ch.title || '';
+    if (this.chapOpen) this.markChapter(t0);
     if (this.ab.b !== null && this.ab.a !== null && t0 >= this.ab.b) this.video.currentTime = this.ab.a;
   }
 
@@ -593,7 +644,7 @@ export class Player {
     if (!this.playing) return;
     const delay = ms ?? Math.max(1, cfg().autoHideControls || 3) * 1000;
     this.hideTimer = setTimeout(() => {
-      if (!this.playing || this.overControls || this.menu.isOpen || this.scrubbing) return;
+      if (!this.playing || this.overControls || this.menu.isOpen || this.chapOpen || this.scrubbing) return;
       this.root.dataset.controls = '0';
       this.root.dataset.idle = '1';
     }, delay);

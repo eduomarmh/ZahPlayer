@@ -64,7 +64,10 @@ function updateMini() {
 
 
 /* ------------------------------ draggable mini player ------------------------------ */
+let miniDragReady = false;
 function initMiniDrag() {
+  if (miniDragReady) return;
+  miniDragReady = true;
   const slot = $('#mini-slot');
   const KEY = 'zah.miniPos';
   let pos = null;
@@ -117,6 +120,7 @@ function onKeyDown(e) {
   if (e.defaultPrevented || modalOpen()) return;
   if (state.capturingShortcut) return;
   if (isTyping(e.target)) return;
+  if (e.key === 'Escape' && player.chapOpen) { player.toggleChapters(false); e.preventDefault(); return; }
   const action = shortcuts.match(e);
   if (!action) { if (e.key === 'Escape' && player.menu.isOpen) { player.menu.close(); e.preventDefault(); } return; }
   if (GLOBAL_ACTIONS.has(action)) {
@@ -198,7 +202,6 @@ function rebuildPlayerChrome() {
   player.stop();
   player = new Player(cb);
   initPlayback(player, navigate);
-  initMiniDrag();
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
 
@@ -221,6 +224,7 @@ async function boot() {
     onEnded: () => bus.emit('queue:changed'),
   });
   initPlayback(player, navigate);
+  initMiniDrag();
 
   renderTopbar({ onToggleSidebar: toggleSidebar });
   const [, jobs] = await Promise.all([refreshLibrary(), api('jobs:list')]);

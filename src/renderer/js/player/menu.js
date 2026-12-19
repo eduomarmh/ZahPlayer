@@ -75,7 +75,7 @@ export class PlayerMenu {
       root.push(this.row({ ic: 'sparkles', label: t('player.quality'), value: `${info.video.height}p · ${modes[p.level]}`, disabled: true }));
     }
     if (info && info.audio.length > 1) root.push(this.row({ ic: 'audio-lines', label: t('player.audioTrack'), value: this.audioLabel(p.audioTrack), next: 'audio' }));
-    if (p.chapters.length > 1) root.push(this.row({ ic: 'list-video', label: t('player.chapters'), value: p.chapters.length, next: 'chapters' }));
+    if (p.chapters.length > 1) root.push(this.row({ ic: 'list-video', label: t('player.chapters'), value: p.chapters.length, onClick: () => { this.close(); p.toggleChapters(true); } }));
     root.push(this.row({ ic: 'timer', label: t('player.sleep'), value: p.sleepMinutes ? (p.sleepMinutes === 'end' ? t('player.sleepEndShort') : `${p.sleepMinutes} ${t('common.min')}`) : t('common.off'), next: 'sleep' }));
     root.push(this.row({ ic: 'repeat', label: t('player.loop'), value: p.loop ? t('common.on') : t('common.off'), onClick: () => p.toggleLoop() }));
 
