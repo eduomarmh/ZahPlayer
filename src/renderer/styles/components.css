@@ -80,7 +80,7 @@ html[dir="rtl"] .switch input:checked + i::after { transform: translateX(-16px);
 .thumb .ph .i { width: 34px; height: 34px; opacity: .6; }
 .thumb .dur { position: absolute; inset-inline-end: 8px; bottom: 8px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.78); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .thumb .prog { position: absolute; inset-inline: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.32); z-index: 2; transition: height .12s; }
-.thumb .prog i { display: block; height: 100%; background: #f03; }
+.thumb .prog i { display: block; height: 100%; background: var(--accent); }
 .card:hover .thumb .prog, .vrow:hover .thumb .prog, .hrow:hover .thumb .prog { height: 6px; }
 .thumb .play-hover { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.28); opacity: 0; transition: opacity .15s; color: #fff; }
 .thumb .play-hover .i { width: 42px; height: 42px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
