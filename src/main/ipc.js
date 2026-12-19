@@ -10,6 +10,7 @@ const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const deps = require('./deps');
 const playlist = require('./playlist');
+const { cleanPath, cleanLibraryPath } = require('./guard');
 const { dirs } = require('./paths');
 const { safeName, isMedia } = require('./util');
 
@@ -37,8 +38,7 @@ function registerIpc({ getWindow, sendOpen }) {
 
   /* -------------------------------- app --------------------------------- */
   handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
-  handle('app:showInFolder', (p) => { if (fs.existsSync(p)) { const st = fs.statSync(p); if (st.isDirectory()) return shell.openPath(p); shell.showItemInFolder(p); } });
-  handle('app:openPath', (p) => shell.openPath(p));
+  handle('app:showInFolder', (raw) => { const p = cleanPath(raw); if (fs.existsSync(p)) { const st = fs.statSync(p); if (st.isDirectory()) return shell.openPath(p); shell.showItemInFolder(p); } });
   handle('app:pickFiles', async (opts = {}) => {
     const r = await dialog.showOpenDialog(win(), {
       properties: ['openFile', ...(opts.multiple === false ? [] : ['multiSelections'])],
@@ -72,7 +72,7 @@ function registerIpc({ getWindow, sendOpen }) {
 
   /* ------------------------------- library ------------------------------ */
   handle('lib:scan', () => library.scan());
-  handle('lib:list', (dir, sort) => library.list(dir, sort));
+  handle('lib:list', (dir, sort) => library.list(cleanPath(dir), sort));
   handle('lib:recent', () => library.recent());
   handle('lib:search', (q) => library.search(q));
   handle('lib:continue', () => library.continueWatching());
@@ -83,10 +83,10 @@ function registerIpc({ getWindow, sendOpen }) {
     const c = await library.cardInfo(file);
     return c && { ...c, thumb: c.thumb ? mediaUrl(c.thumb) : null };
   });
-  handle('lib:createPlaylist', (name, parent) => library.createPlaylist(name, parent));
-  handle('lib:rename', (target, name) => library.rename(target, name));
-  handle('lib:trash', (paths) => library.trash(paths));
-  handle('lib:addFiles', (dest, files, move) => library.addFiles(dest, files, move));
+  handle('lib:createPlaylist', (name, parent) => library.createPlaylist(name, parent ? cleanPath(parent) : parent));
+  handle('lib:rename', (target, name) => library.rename(cleanLibraryPath(target), name));
+  handle('lib:trash', (paths) => library.trash([].concat(paths).map(cleanLibraryPath)));
+  handle('lib:addFiles', (dest, files, move) => library.addFiles(cleanPath(dest), [].concat(files).map(cleanPath), move));
   handle('lib:resolveOpen', (paths) => library.resolveOpen(paths));
   handle('lib:describe', (paths) => library.describe(paths));
   handle('lib:isMedia', (p) => isMedia(p));
@@ -119,7 +119,7 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('dl:start', (spec) => {
     const s = settings.get();
     const base = spec.baseDir || s.downloadDir;
-    const outputDir = spec.outputDirExact || (spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base);
+    const outputDir = (spec.outputDirExact ? cleanPath(spec.outputDirExact) : null) || (spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base);
     if (spec.kind === 'playlist') playlist.saveMeta(outputDir, { url: spec.url, title: spec.playlistTitle || spec.title, options: playlist.pickOptions(spec) });
     const add = (sp, title) => jobs.add({ type: 'download', title, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: { ...s.download, ...sp, outputDir } });
     // per-video quality: one job per distinct quality, all writing into the same playlist folder
@@ -135,9 +135,9 @@ function registerIpc({ getWindow, sendOpen }) {
     }
     return add(spec, spec.title || spec.url);
   });
-  handle('pl:meta', (dir) => playlist.readMeta(dir));
-  handle('pl:setUrl', (dir, url) => playlist.saveMeta(dir, { url }));
-  handle('pl:missing', (dir, url) => playlist.missing(dir, String(url).trim()));
+  handle('pl:meta', (dir) => playlist.readMeta(cleanPath(dir)));
+  handle('pl:setUrl', (dir, url) => playlist.saveMeta(cleanPath(dir), { url: String(url) }));
+  handle('pl:missing', (dir, url) => playlist.missing(cleanPath(dir), String(url).trim()));
   handle('dl:stream', async (url, quality) => {
     const r = await ytdlp.streamUrl(url, quality);
     return r;

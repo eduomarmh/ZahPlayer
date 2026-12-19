@@ -66,7 +66,6 @@ export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
 }
 
 /* ---------------------------- cards ---------------------------- */
-const sizeMeta = (it) => [it.duration ? null : null, fmtBytes(it.size)].filter(Boolean).join(' · ');
 
 export function videoCard(item, { onPlay, onChanged, showPlaylist = false } = {}) {
   const more = h('button', { class: 'ibtn sm more', 'aria-label': t('common.more'), onclick: (e) => { e.stopPropagation(); menuFor(more, itemMenuItems(item, { onChanged })); } }, icon('ellipsis-vertical'));
@@ -130,4 +129,4 @@ export function emptyState({ ic = 'film', title, text, actions = [] }) {
   return h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(ic)), h('h2', null, title), text ? h('p', null, text) : null, actions.length ? h('div', { class: 'row', style: { marginTop: '10px', flexWrap: 'wrap', justifyContent: 'center' } }, actions) : null);
 }
 
-void basename; void dirname; void state; void sizeMeta;
+void basename; void dirname; void state; 

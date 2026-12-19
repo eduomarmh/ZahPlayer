@@ -4,8 +4,11 @@
 // usage: node scripts/stage-bin.js win32 x64
 const fs = require('node:fs');
 const path = require('node:path');
+const PLATFORMS = ['win32', 'darwin', 'linux'];
+const ARCHS = ['x64', 'arm64', 'ia32'];
 const platform = process.argv[2] || process.platform;
 const arch = process.argv[3] || process.arch;
+if (!PLATFORMS.includes(platform) || !ARCHS.includes(arch)) { console.error(`Unsupported target: ${platform} ${arch}`); process.exit(1); }
 const exe = platform === 'win32' ? '.exe' : '';
 const out = path.join(__dirname, '..', 'build', 'bin', platform);
 fs.rmSync(out, { recursive: true, force: true });

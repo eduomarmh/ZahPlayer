@@ -872,7 +872,7 @@ export class Player {
     clear(this.el.subs);
     const cues = [...(track.activeCues || [])];
     for (const c of cues) {
-      const text = String(c.text || '').replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      const text = String(c.text || '').replace(/<[^<>]+>/g, '').replace(/\{\\[^{}]*\}/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
       for (const line of text.split(/\n/)) if (line.trim()) this.el.subs.append(h('span', { dir: 'auto' }, line.trim()));
     }
   }

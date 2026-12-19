@@ -36,11 +36,15 @@ const naturalCompare = (a, b) => collator.compare(a, b);
 
 /** Make a string safe to use as a file or folder name on every OS. */
 function safeName(name, fallback = 'Untitled') {
-  const cleaned = String(name || '')
+  let cleaned = String(name || '')
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[.\s]+|[.\s]+$/g, '')
-    .slice(0, 120);
+    .replace(/\s+/g, ' ');
+  // trim leading/trailing dots and spaces (a loop instead of a backtracking regex)
+  let a = 0;
+  let b = cleaned.length;
+  while (a < b && (cleaned[a] === '.' || cleaned[a] === ' ')) a++;
+  while (b > a && (cleaned[b - 1] === '.' || cleaned[b - 1] === ' ')) b--;
+  cleaned = cleaned.slice(a, b).slice(0, 120);
   return cleaned || fallback;
 }
 

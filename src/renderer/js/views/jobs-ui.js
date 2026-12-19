@@ -117,7 +117,7 @@ export function jobList(container, filter, opts = {}) {
   const empty = opts.empty;
 
   const rebuild = () => {
-    const jobs = [...state.jobs.values()].filter(filter);
+    const jobs = [...state.jobs.values()].filter((j) => filter(j));
     const rank = { running: 0, queued: 1, paused: 2, error: 3, canceled: 4, done: 5 };
     jobs.sort((a, b) => (rank[a.status] - rank[b.status]) || (b.createdAt - a.createdAt));
     cards.clear();

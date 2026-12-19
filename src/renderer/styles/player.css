@@ -22,10 +22,10 @@
 @keyframes eq { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 
 /* captions */
-.zp-subs { position: absolute; inset-inline: 6%; bottom: 28px; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 3; transition: bottom .2s var(--ease); direction: auto; }
+.zp-subs { position: absolute; inset-inline: 6%; bottom: 28px; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 3; transition: bottom .2s var(--ease); }
 .zp[data-controls="1"] .zp-subs { bottom: 84px; }
 .zp-subs span {
-  display: inline-block; max-width: 100%; padding: .12em .5em; margin-top: 2px; border-radius: 4px; text-align: center; white-space: pre-wrap; line-height: 1.45;
+  display: inline-block; max-width: 100%; padding: .12em .5em; margin-top: 2px; border-radius: 4px; text-align: center; white-space: pre-wrap;
   font: 500 var(--sub-size, 20px)/1.45 var(--font); color: #fff; background: rgba(8,8,8, var(--sub-bg, .5)); text-shadow: 0 1px 2px rgba(0,0,0,.7); unicode-bidi: plaintext;
 }
 
@@ -48,7 +48,7 @@
 @keyframes ripple { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 
 /* chrome (top + bottom) */
-.zp-top { position: absolute; inset-inline: 0; top: 0; padding: 14px 18px 40px; background: linear-gradient(rgba(0,0,0,.62), transparent); z-index: 5; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; direction: auto; }
+.zp-top { position: absolute; inset-inline: 0; top: 0; padding: 14px 18px 40px; background: linear-gradient(rgba(0,0,0,.62), transparent); z-index: 5; display: flex; align-items: center; gap: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .zp-top .ttl { font-size: 16px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .zp[data-controls="1"] .zp-top { opacity: 1; pointer-events: auto; }
 .zp[data-mode="default"] .zp-top, .zp[data-mode="mini"] .zp-top { display: none; }
@@ -131,7 +131,7 @@ html[dir="rtl"] .zp-menu { direction: rtl; }
 .zp-ctx.on { display: block; animation: pop .12s var(--ease); }
 
 /* overlays */
-.zp-cover { position: absolute; inset: 0; z-index: 10; display: none; place-items: center; background: rgba(0,0,0,.72); text-align: center; padding: 24px; direction: auto; }
+.zp-cover { position: absolute; inset: 0; z-index: 10; display: none; place-items: center; background: rgba(0,0,0,.72); text-align: center; padding: 24px; }
 .zp-cover.on { display: grid; }
 .zp-cover .card2 { max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .zp-cover .card2 .i.big { width: 40px; height: 40px; color: var(--accent); }

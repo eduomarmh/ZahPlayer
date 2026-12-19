@@ -35,8 +35,8 @@ export async function historyView(root) {
   const stats = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } });
   const listEl = h('div', { class: 'col', style: { gap: '4px' } });
 
-  const removeOne = async (it) => { await api('lib:historyRemove', it.path); all = all.filter((x) => x.path !== it.path); render(); toast({ title: t('history.removed'), kind: 'ok', timeout: 1600 }); };
-  const play = (it, restart) => playInContext(it.path, it.playlistPath, restart ? { startAt: 0 } : {});
+  const removeOne = async (it) => { try { await api('lib:historyRemove', it.path); } catch (e) { toast({ title: t('common.error'), text: e.message, kind: 'err' }); return; } all = all.filter((x) => x.path !== it.path); render(); toast({ title: t('history.removed'), kind: 'ok', timeout: 1600 }); };
+  const play = (it, restart) => { playInContext(it.path, it.playlistPath, restart ? { startAt: 0 } : {}).catch((e) => toast({ title: t('common.error'), text: e.message, kind: 'err' })); };
 
   function row(it) {
     const hs = it.history;
@@ -57,7 +57,7 @@ export async function historyView(root) {
         h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap' } }, status, h('span', { class: 'faint' }, detail))),
       h('div', { class: 'row', style: { gap: '4px' } },
         h('button', { class: 'btn sm', onclick: (e) => { e.stopPropagation(); play(it, done); } }, icon(done ? 'rotate-ccw' : 'play', done ? 'sm' : 'sm fill'), done ? t('history.replay') : t('history.resume')),
-        h('button', { class: 'ibtn sm', title: t('history.remove'), 'aria-label': t('history.remove'), onclick: (e) => { e.stopPropagation(); removeOne(it); } }, icon('x'))));
+        h('button', { class: 'ibtn sm', title: t('history.remove'), 'aria-label': t('history.remove'), onclick: (e) => { e.stopPropagation(); void removeOne(it); } }, icon('x'))));
     return el;
   }
 

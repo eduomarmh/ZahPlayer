@@ -178,7 +178,7 @@ export function openDownloadDialog(url) {
       const overrides = isPl ? Object.fromEntries([...selected].filter((i) => perQ[i] && perQ[i] !== opts.quality).map((i) => [i, perQ[i]])) : {};
       const hasOv = Object.keys(overrides).length > 0;
       const spec = {
-        url: isPl ? (info.url || url) : (info.url || url), title: info.title, uploader: info.uploader, thumbnail: info.thumbnail, extractor: info.extractor,
+        url: info.url || url, title: info.title, uploader: info.uploader, thumbnail: info.thumbnail, extractor: info.extractor,
         kind: isPl ? 'playlist' : 'video', mode: opts.mode, quality: opts.quality, container: opts.container, audioFormat: opts.audioFormat, audioBitrate: opts.audioBitrate,
         subtitles: opts.subtitles, subtitleLangs: opts.subtitleLangs, embedThumbnail: opts.embedThumbnail, embedMetadata: opts.embedMetadata, baseDir: opts.baseDir,
         playlistTitle: opts.playlistTitle, indexPrefix: opts.indexPrefix, count: isPl ? selected.size : 1,
