@@ -416,6 +416,7 @@ T = {
 "engines.installFailed": ("Installation failed", "فشل التثبيت"),
 "engines.missing": ("Not installed", "غير مثبت"),
 "engines.ready": ("Ready", "جاهز"),
+"engines.upToDate": ("Up to date", "محدث"),
 "engines.newVersion": ("New version", "إصدار جديد"),
 "engines.ytdlpDesc": ("Downloads video and audio from over a thousand sites. Update it when a site stops working.", "يحمل الفيديو والصوت من أكثر من ألف موقع. حدثه عندما يتوقف موقع عن العمل."),
 "engines.ffmpegDesc": ("Converts, repairs, compresses and plays any format.", "يحول ويصلح ويضغط ويشغل أي صيغة."),

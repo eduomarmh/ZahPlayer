@@ -221,3 +221,4 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .team-card .team { font-weight: 600; margin-top: 6px; }
 .team-card .who, .team-card .team, .team-card .tag { unicode-bidi: plaintext; text-align: start; }
 .credits a { display: inline-flex; align-items: baseline; gap: 8px; }
+.eng-path { direction: ltr; text-align: start; overflow-wrap: anywhere; }

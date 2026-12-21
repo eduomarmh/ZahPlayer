@@ -122,6 +122,7 @@ async function latestYtdlpVersion() {
   try {
     const res = await net.fetch('https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest', {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'ZahPlayer' },
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
     return (await res.json()).tag_name || null;

@@ -189,28 +189,37 @@ function downloads(el) {
 }
 
 async function engines(el, offs) {
-  const draw = async () => {
+  let alive = true;
+  offs.push(() => { alive = false; });
+  const draw = async (latest = null) => {
     const st = await refreshEngines();
-    const latest = st.ytdlp.installed ? await api('deps:latestYtdlp') : null;
+    if (!alive) return;
     const card = (name, title, desc, info, key) => {
       const bar = h('div', { class: 'progress', hidden: true, style: { marginTop: '10px' } }, h('i', { style: { width: '0%' } }));
       const needsUpdate = key === 'ytdlp' && info.installed && latest && info.version && latest.replace(/^v/, '') !== info.version.replace(/^v/, '');
       const b = key ? h('button', { class: info.installed && !needsUpdate ? 'btn sm ghost' : 'btn sm primary', onclick: async () => {
         b.disabled = true; bar.hidden = false;
-        try { await installEngine(key, (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); toast({ title: t('engines.installed'), kind: 'ok' }); draw(); } catch (e) { b.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
+        try { await installEngine(key, (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); toast({ title: t('engines.installed'), kind: 'ok' }); load(); } catch (e) { b.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
       } }, icon(info.installed ? 'refresh-cw' : 'download', 'sm'), info.installed ? (needsUpdate ? t('engines.update') : t('engines.reinstall')) : t('engines.install')) : null;
       return h('div', { class: 'panel' }, h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '14px' } },
         h('div', { class: 'eng-ic' }, icon(name, 'lg')),
-        h('div', { class: 'grow' }, h('div', { class: 'row' }, h('b', null, title), info.installed ? h('span', { class: 'chip ok' }, info.version || t('engines.ready')) : h('span', { class: 'chip warn' }, t('engines.missing')), needsUpdate ? h('span', { class: 'chip accent' }, `${t('engines.newVersion')} ${latest}`) : null),
-          h('div', { class: 'muted', style: { marginTop: '4px' } }, desc), info.path ? h('div', { class: 'faint mono', style: { marginTop: '6px', direction: 'ltr', textAlign: 'start', wordBreak: 'break-all' } }, info.path) : null, bar), b));
+        h('div', { class: 'grow' }, h('div', { class: 'row' }, h('b', null, title), info.installed ? h('span', { class: 'chip ok' }, info.version || t('engines.ready')) : h('span', { class: 'chip warn' }, t('engines.missing')), needsUpdate ? h('span', { class: 'chip accent' }, `${t('engines.newVersion')} ${iso(latest)}`) : (key === 'ytdlp' && info.installed && latest ? h('span', { class: 'faint' }, t('engines.upToDate')) : null)),
+          h('div', { class: 'muted', style: { marginTop: '4px' } }, desc), info.path ? h('div', { class: 'faint mono eng-path', style: { marginTop: '6px' } }, info.path) : null, bar), b));
     };
     mount(el,
       card('download', 'yt-dlp', t('engines.ytdlpDesc'), st.ytdlp, 'ytdlp'),
       card('wand-sparkles', 'FFmpeg', t('engines.ffmpegDesc'), st.ffmpeg, st.ffmpeg.installed ? null : 'ffmpeg'),
       card('activity', 'FFprobe', t('engines.ffprobeDesc'), st.ffprobe, null));
   };
-  await draw();
-  void offs;
+  const load = async () => {
+    await draw();
+    const st = state.engines;
+    if (st?.ytdlp?.installed) {
+      const latest = await api('deps:latestYtdlp').catch(() => null);
+      if (latest) draw(latest);
+    }
+  };
+  await load();
 }
 
 function updateRow() {

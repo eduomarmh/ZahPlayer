@@ -404,6 +404,7 @@
  "engines.installFailed": "Installation failed",
  "engines.missing": "Not installed",
  "engines.ready": "Ready",
+ "engines.upToDate": "Up to date",
  "engines.newVersion": "New version",
  "engines.ytdlpDesc": "Downloads video and audio from over a thousand sites. Update it when a site stops working.",
  "engines.ffmpegDesc": "Converts, repairs, compresses and plays any format.",

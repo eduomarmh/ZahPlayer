@@ -1,4 +1,4 @@
-import { h, icon, fmtTime, clamp, basename, fmtBytes, fmtBitrate, throttleRaf, mount, clear } from '../util.js';
+import { h, icon, fmtTime, clamp, basename, fmtBytes, fmtBitrate, throttleRaf, mount, clear, iso } from '../util.js';
 import { t, langName } from '../i18n.js';
 import { api, on } from '../api.js';
 import { state } from '../bus.js';
@@ -62,6 +62,9 @@ export class Player {
     el.flashIcon = h('div');
     el.flash = h('div', { class: 'zp-flash' }, el.flashIcon);
     el.hud = h('div', { class: 'zp-hud' });
+    el.holdLine = h('i', { class: 'line' });
+    el.holdPill = h('span', { class: 'pill' });
+    el.hold = h('div', { class: 'zp-hold' }, el.holdLine, el.holdPill);
     el.rl = h('div', { class: 'zp-ripple l' });
     el.rr = h('div', { class: 'zp-ripple r' });
     el.title = h('span', { class: 'ttl' });
@@ -135,7 +138,7 @@ export class Player {
     el.mini = this.buildMini();
 
     this.root = h('div', { class: 'zp', tabindex: '-1', dataset: { state: 'paused', mode: 'default', kind: 'video', controls: '1' } },
-      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.rl, el.rr, el.shade, el.top, el.controls, el.chapPanel, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
+      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.hold, el.rl, el.rr, el.shade, el.top, el.controls, el.chapPanel, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
   }
 
   buildMini() {
@@ -522,6 +525,7 @@ export class Player {
     this.paintSegs('played', t0);
     this.el.knob.style.left = `${dur ? (t0 / dur) * 100 : 0}%`;
     this.el.miniProg.style.width = `${dur ? (t0 / dur) * 100 : 0}%`;
+    if (this.holdActive) { const pc = `${dur ? (t0 / dur) * 100 : 0}%`; this.el.holdLine.style.width = pc; this.el.holdPill.style.left = pc; }
     this.el.progress.setAttribute('aria-valuenow', String(Math.floor(t0)));
     const ch = this.chapters.length > 1 ? this.chapters.find((c) => t0 >= c.start && t0 < c.end) : null;
     this.el.chapterBtn.hidden = !ch;
@@ -726,14 +730,17 @@ export class Player {
     this.holdPrev = this.baseSpeed;
     this.video.playbackRate = cfg().holdSpeed || 2;
     if (this.video.paused) this.video.play().catch(() => {});
-    this.hud(`${cfg().holdSpeed || 2}× ${t('player.speedHold')}`, true);
+    mount(this.el.holdPill, h('b', null, iso(`${cfg().holdSpeed || 2}×`)), icon('fast-forward', 'sm'));
+    this.root.dataset.hold = '1';
+    this.updateTime();
   }
 
   endHold() {
     if (!this.holdActive) return;
     this.holdActive = false;
     this.video.playbackRate = this.holdPrev || this.baseSpeed;
-    this.el.hud.classList.remove('sticky', 'on');
+    delete this.root.dataset.hold;
+    this.showControls();
   }
 
   spaceDown(e) {

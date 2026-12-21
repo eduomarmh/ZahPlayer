@@ -404,6 +404,7 @@
  "engines.installFailed": "فشل التثبيت",
  "engines.missing": "غير مثبت",
  "engines.ready": "جاهز",
+ "engines.upToDate": "محدث",
  "engines.newVersion": "إصدار جديد",
  "engines.ytdlpDesc": "يحمل الفيديو والصوت من أكثر من ألف موقع. حدثه عندما يتوقف موقع عن العمل.",
  "engines.ffmpegDesc": "يحول ويصلح ويضغط ويشغل أي صيغة.",
