@@ -3,7 +3,7 @@ import { ICONS } from './icons.js';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-/** Tiny hyperscript helper: h('div', {class:'x', onclick}, child, ...) */
+// tiny hyperscript helper: h('div', { class: 'x' }, child)
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   if (attrs) {
@@ -52,7 +52,7 @@ export function fmtTime(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
-/** Keeps technical values (sizes, bitrates) left-to-right inside Arabic sentences. */
+// keeps sizes and bitrates left-to-right inside Arabic text
 export const iso = (s) => `\u2066${s}\u2069`;
 export function fmtBytes(n) {
   if (!n) return iso('0 B');
@@ -63,7 +63,7 @@ export function fmtBytes(n) {
 }
 export const fmtBitrate = (bps) => (bps ? iso(bps >= 1e6 ? `${(bps / 1e6).toFixed(1)} Mbps` : `${Math.round(bps / 1e3)} kbps`) : '—');
 
-/** "1:02:30" / "90" / "1:30" → seconds */
+// "1:02:30", "1:30" or "90" to seconds
 export function parseTime(str) {
   if (typeof str === 'number') return str;
   const s = String(str || '').trim();

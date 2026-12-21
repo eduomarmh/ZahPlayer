@@ -39,8 +39,6 @@ function sendOpen(paths) {
   else pendingOpen.push(...paths);
 }
 
-/* ---------------------- zah:// protocol ---------------------- */
-
 function allowedMediaPath(p) {
   if (!p || !path.isAbsolute(p)) return false;
   const e = extOf(p);
@@ -98,8 +96,6 @@ function registerProtocol() {
   });
 }
 
-/* ------------------------ window ------------------------ */
-
 function createWindow() {
   const s = settings.get();
   const bg = { dark: '#0f1014', light: '#ffffff', black: '#000000', slate: '#141a24', mocha: '#17130f', paper: '#f4efe6' }[s.theme] || '#0f1014';
@@ -156,7 +152,7 @@ if (app.requestSingleInstanceLock()) {
     jobs.init();
     registerProtocol();
     registerIpc({ getWindow: () => win, sendOpen });
-    // everything is denied except HTML fullscreen (the player's fullscreen button) for our own pages
+    // deny everything except fullscreen for our own pages
     const ours = (u) => String(u || '').startsWith('zah://app/');
     session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => cb(perm === 'fullscreen' && ours(details?.requestingUrl)));
     session.defaultSession.setPermissionCheckHandler((_wc, perm, origin, details) => perm === 'fullscreen' && (ours(origin) || ours(details?.requestingUrl)));

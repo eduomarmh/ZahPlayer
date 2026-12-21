@@ -1,4 +1,4 @@
-/** Minimal pub/sub + shared app state. */
+// tiny event bus and shared state
 const listeners = new Map();
 export const bus = {
   on(ev, fn) { if (!listeners.has(ev)) listeners.set(ev, new Set()); listeners.get(ev).add(fn); return () => listeners.get(ev).delete(fn); },

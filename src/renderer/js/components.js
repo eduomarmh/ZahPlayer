@@ -4,7 +4,6 @@ import { api } from './api.js';
 import { state, bus } from './bus.js';
 import { contextMenu, confirmDialog, promptDialog, toast, menuFor } from './ui.js';
 
-/* ---------------------------- lazy thumbnails ---------------------------- */
 const pending = new WeakMap();
 const io = new IntersectionObserver((entries) => {
   for (const e of entries) {
@@ -39,7 +38,6 @@ export function thumb(item, { badge = true, play = true } = {}) {
   return el;
 }
 
-/* ---------------------------- item context menu ---------------------------- */
 export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
   const go = (tab) => { location.hash = `#/tools/${tab}?file=${encodeURIComponent(item.path)}`; };
   return [
@@ -64,8 +62,6 @@ export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
     } },
   ];
 }
-
-/* ---------------------------- cards ---------------------------- */
 
 export function videoCard(item, { onPlay, onChanged, showPlaylist = false } = {}) {
   const more = h('button', { class: 'ibtn sm more', 'aria-label': t('common.more'), onclick: (e) => { e.stopPropagation(); menuFor(more, itemMenuItems(item, { onChanged })); } }, icon('ellipsis-vertical'));

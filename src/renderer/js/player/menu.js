@@ -6,7 +6,7 @@ import { api } from '../api.js';
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4];
 const SLEEP = [0, 15, 30, 45, 60, 'end'];
 
-/** YouTube-style gear menu with stacked panels. */
+// settings gear menu
 export class PlayerMenu {
   constructor(player) {
     this.p = player;

@@ -4,7 +4,7 @@ import { t } from '../i18n.js';
 const ORDER = { downloading: 0, processing: 1, preparing: 2, retrying: 3, queued: 4, failed: 5, done: 6 };
 const STATUS_ICON = { done: 'circle-check', failed: 'circle-x', downloading: 'arrow-down-to-line', processing: 'loader-circle', preparing: 'loader-circle', retrying: 'rotate-cw', queued: 'clock' };
 
-/** Per-video breakdown of a playlist download: summary chips, a segment map and an expandable list. */
+// per-video breakdown of a playlist download
 export function playlistDetail() {
   let open = false;
   let filter = 'all';

@@ -9,7 +9,6 @@ import { toast, promptDialog, selectEl, menuFor } from '../ui.js';
 import { pasteLinkDialog } from './home.js';
 import { downloadMissing } from '../dialogs/missing.js';
 
-/* ------------------------------ all playlists ------------------------------ */
 export async function libraryView(root) {
   const view = h('div', { class: 'view' });
   mount(root, view);
@@ -47,7 +46,6 @@ export async function libraryView(root) {
   return () => { alive = false; off(); };
 }
 
-/* ------------------------------ one playlist ------------------------------ */
 export async function playlistView(root, route) {
   const dir = decodeURIComponent(route.arg || '');
   const view = h('div', { class: 'view' });
@@ -106,7 +104,6 @@ export async function playlistView(root, route) {
   return () => { alive = false; off(); };
 }
 
-/* ------------------------------ search ------------------------------ */
 export async function searchView(root, route) {
   const q = decodeURIComponent(route.arg || '');
   const view = h('div', { class: 'view' });

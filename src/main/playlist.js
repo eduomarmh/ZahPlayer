@@ -1,5 +1,5 @@
 'use strict';
-/** Remembers where a downloaded playlist came from, and finds which of its videos are still missing. */
+// remembers where a downloaded playlist came from and finds its missing videos
 const fs = require('node:fs');
 const path = require('node:path');
 const ytdlp = require('./ytdlp');

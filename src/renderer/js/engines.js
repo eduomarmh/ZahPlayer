@@ -7,7 +7,7 @@ export async function refreshEngines() {
   return state.engines;
 }
 
-/** Install an engine ('ytdlp' | 'ffmpeg') reporting progress 0..1 through onProgress. */
+// install 'ytdlp' or 'ffmpeg'; onProgress gets 0..1
 export async function installEngine(name, onProgress) {
   const off = on('deps:progress', (p) => { if (p.name === name) onProgress?.(p.fraction); });
   try {

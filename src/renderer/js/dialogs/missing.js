@@ -5,7 +5,7 @@ import { isUrl, basename } from '../util.js';
 import { toast, promptDialog, confirmDialog } from '../ui.js';
 import { navigate } from '../shell.js';
 
-/** Finds the videos of a downloaded playlist that are not on disk yet and downloads just those. */
+// download only the videos of a playlist that aren't on disk yet
 export async function downloadMissing(dir) {
   let meta = null;
   try { meta = await api('pl:meta', dir); } catch { /* no sidecar */ }

@@ -50,7 +50,6 @@ export async function toolsView(root, route) {
   return () => stops.forEach((s) => s());
 }
 
-/* ------------------------------ shared bits ------------------------------ */
 function picker(ctx, { redraw }) {
   const choose = async () => { const f = await api('app:pickFiles', { multiple: false, filters: [{ name: 'Media', extensions: ['mp4', 'mkv', 'webm', 'avi', 'mov', 'm4v', 'flv', 'wmv', 'mpg', 'mpeg', 'ts', 'm2ts', '3gp', 'ogv', 'vob', 'mp3', 'm4a', 'flac', 'wav', 'ogg', 'opus', 'aac', 'wma'] }, { name: 'All files', extensions: ['*'] }] }); if (f[0]) { ctx.file = f[0]; redraw(); } };
   const i = ctx.info;
@@ -103,7 +102,6 @@ function optionList(options, value, onChange) {
   return el;
 }
 
-/* ------------------------------ repair ------------------------------ */
 function repairTab(ctx, api2) {
   let mode = 'auto';
   const modes = [
@@ -126,7 +124,6 @@ function repairTab(ctx, api2) {
   return form;
 }
 
-/* ------------------------------ compress ------------------------------ */
 function compressTab(ctx, api2) {
   const o = { codec: 'h264', mode: 'quality', quality: 'balanced', targetMB: 50, maxHeight: 0, fps: 0, audioKbps: 128, speed: 'balanced', removeAudio: false };
   const form = h('div', { class: 'col', style: { gap: '18px' } }, picker(ctx, api2));
@@ -170,7 +167,6 @@ function compressTab(ctx, api2) {
   return form;
 }
 
-/* ------------------------------ convert ------------------------------ */
 function convertTab(ctx, api2) {
   const o = { target: 'mp4', quality: 'balanced', audioKbps: 192, audioTrack: 0, gifFps: 12, gifWidth: 480 };
   const form = h('div', { class: 'col', style: { gap: '18px' } }, picker(ctx, api2));
@@ -203,7 +199,6 @@ function convertTab(ctx, api2) {
   return form;
 }
 
-/* ------------------------------ trim ------------------------------ */
 function trimTab(ctx, api2) {
   const dur = ctx.info?.duration || 0;
   const o = { start: 0, end: dur, mode: 'fast' };
@@ -229,7 +224,6 @@ function trimTab(ctx, api2) {
   return form;
 }
 
-/* ------------------------------ info ------------------------------ */
 function infoTab(ctx, api2) {
   const form = h('div', { class: 'col', style: { gap: '18px' } }, picker(ctx, api2));
   const i = ctx.info;
@@ -245,7 +239,6 @@ function infoTab(ctx, api2) {
   return form;
 }
 
-/* ------------------------------ reports ------------------------------ */
 function reportFor(j) {
   const r = j.report;
   if (!r) return null;

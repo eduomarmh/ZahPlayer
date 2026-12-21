@@ -10,10 +10,7 @@ const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === n
 
 const cfg = () => state.settings.player;
 
-/**
- * A YouTube-style video/audio player. One instance lives for the whole session and is
- * re-parented between the watch page and the in-app mini player.
- */
+// Single player instance; it moves between the watch page and the mini player.
 export class Player {
   constructor(cb = {}) {
     this.cb = cb;
@@ -42,7 +39,7 @@ export class Player {
     this.saveTimer = null;
     this.statsTimer = null;
     this.endTimer = null;
-    this.ccPref = LS.get('zah.cc', null); // null = off, otherwise preferred language code
+    this.ccPref = LS.get('zah.cc', null); // null = off
     this.build();
     this.bind();
     this.menu = new PlayerMenu(this);
@@ -51,9 +48,6 @@ export class Player {
     new ResizeObserver(() => { this.updateSubStyle(); this.layoutPreview(); }).observe(this.root);
   }
 
-  /* ---------------------------------------------------------------- */
-  /* DOM                                                              */
-  /* ---------------------------------------------------------------- */
   build() {
     const b = (ic, label, cls = '', extra = {}) => h('button', { class: `zp-b ${cls}`, type: 'button', tabindex: '-1', 'aria-label': label, title: label, ...extra }, icon(ic));
     this.video = h('video', { class: 'zp-video', playsinline: '', preload: 'auto' });
@@ -162,9 +156,6 @@ export class Player {
     this.updateSubStyle();
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Events                                                           */
-  /* ---------------------------------------------------------------- */
   bind() {
     const v = this.video;
     const r = this.root;
@@ -283,9 +274,6 @@ export class Player {
     this.el.vol.addEventListener('wheel', (e) => { e.preventDefault(); this.perform(e.deltaY < 0 ? 'volumeUp' : 'volumeDown'); }, { passive: false });
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Loading media                                                    */
-  /* ---------------------------------------------------------------- */
   async open(item, { autoplay = true, startAt = null, minLevel = 0, keepAudioTrack = false } = {}) {
     const id = ++this.openId;
     this.saveProgress();
@@ -408,9 +396,6 @@ export class Player {
     clearTimeout(this.endTimer);
   }
 
-  /* ---------------------------------------------------------------- */
-  /* State helpers                                                    */
-  /* ---------------------------------------------------------------- */
   setState(s) {
     this.root.dataset.state = s;
     const playing = s === 'playing';
@@ -439,7 +424,6 @@ export class Player {
   }
 
 
-  /* ---- chapters side panel (YouTube-style) ---- */
   toggleChapters(force) {
     const want = force === undefined ? !this.chapOpen : !!force;
     if (want && (this.chapters.length < 2 || this.mini)) return;
@@ -474,7 +458,7 @@ export class Player {
       this.chapActive = i;
       if (rows[i]) {
         rows[i].classList.add('on');
-        // keep the active row visible by scrolling the list itself (never the page)
+        // scroll the list, not the page
         const lr = this.chapList.getBoundingClientRect(); const rr = rows[i].getBoundingClientRect();
         if (rr.top < lr.top) this.chapList.scrollTop -= lr.top - rr.top + 6;
         else if (rr.bottom > lr.bottom) this.chapList.scrollTop += rr.bottom - lr.bottom + 6;
@@ -506,9 +490,6 @@ export class Player {
     this.updateNavButtons();
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Time / progress UI                                               */
-  /* ---------------------------------------------------------------- */
   get duration() { const d = this.video.duration; return Number.isFinite(d) && d > 0 ? d : (this.item?.duration || 0); }
 
   buildSegments() {
@@ -629,9 +610,6 @@ export class Player {
     api('progress:set', it.path, this.video.ended ? this.video.duration : this.video.currentTime, this.video.duration).catch(() => {});
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Controls visibility                                              */
-  /* ---------------------------------------------------------------- */
   showControls() {
     this.root.dataset.controls = '1';
     this.root.dataset.idle = '0';
@@ -650,9 +628,6 @@ export class Player {
     }, delay);
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Actions                                                          */
-  /* ---------------------------------------------------------------- */
   perform(action) {
     if (!this.item && !['fullscreen', 'theater'].includes(action)) return false;
     const c = cfg();
@@ -744,7 +719,7 @@ export class Player {
     this.menu.refresh();
   }
 
-  /** Temporary speed-up while Space (or the mouse) is held down. */
+  // speed-up while Space or the mouse is held
   beginHold() {
     if (this.holdActive || !this.item) return;
     this.holdActive = true;
@@ -880,9 +855,6 @@ export class Player {
     this.menu.refresh();
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Subtitles                                                        */
-  /* ---------------------------------------------------------------- */
   updateSubStyle() {
     const w = this.root.clientWidth || 800;
     const scale = (cfg().subtitleSize || 100) / 100;
@@ -968,9 +940,6 @@ export class Player {
     } catch { toast({ title: t('player.subFail'), kind: 'err' }); }
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Ending                                                           */
-  /* ---------------------------------------------------------------- */
   onEnded() {
     this.setState('paused');
     this.saveProgress();
@@ -1006,9 +975,6 @@ export class Player {
     this.el.end.classList.remove('on');
   }
 
-  /* ---------------------------------------------------------------- */
-  /* Overlays                                                         */
-  /* ---------------------------------------------------------------- */
   hud(content, sticky = false, ic = null) {
     const el = this.el.hud;
     mount(el, ic ? icon(ic, 'sm') : null, content);

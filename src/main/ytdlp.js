@@ -8,10 +8,6 @@ const settings = require('./settings');
 const { dirs } = require('./paths');
 const { hash } = require('./util');
 
-/* ------------------------------------------------------------------ */
-/* Common arguments                                                    */
-/* ------------------------------------------------------------------ */
-
 const state = { noJs: false };
 
 function engineError() {
@@ -25,7 +21,7 @@ function commonArgs() {
   const a = ['--no-colors', '--ignore-config', '--encoding', 'utf-8', '--no-warnings'];
   const ff = deps.ffmpegPath();
   if (ff) a.push('--ffmpeg-location', path.dirname(ff));
-  // YouTube needs a JavaScript runtime for signature solving; Electron itself can act as Node.
+  // YouTube needs a JS runtime for signatures; Electron can act as Node
   if (!state.noJs) a.push('--js-runtimes', `node:${process.execPath}`);
   if (s.download.cookiesBrowser) a.push('--cookies-from-browser', s.download.cookiesBrowser);
   if (s.download.proxy) a.push('--proxy', s.download.proxy);
@@ -37,7 +33,7 @@ function env() {
   return { ...process.env, ELECTRON_RUN_AS_NODE: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
 }
 
-/** Terminate a process and everything it spawned (yt-dlp starts ffmpeg). */
+// kill a process and its children (yt-dlp starts ffmpeg)
 function killTree(child) {
   if (!child || child.exitCode !== null) return;
   if (process.platform === 'win32') {
@@ -47,10 +43,6 @@ function killTree(child) {
     setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* already exited */ } }, 3000);
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Error classification                                                */
-/* ------------------------------------------------------------------ */
 
 function classify(text) {
   const t = String(text || '');
@@ -75,10 +67,6 @@ function lastError(lines) {
   const errs = lines.filter((l) => /^ERROR:/i.test(l));
   return (errs.length ? errs[errs.length - 1] : lines[lines.length - 1] || '').replace(/^ERROR:\s*(\[[^\]]+\]\s*)?/i, '');
 }
-
-/* ------------------------------------------------------------------ */
-/* Info                                                                */
-/* ------------------------------------------------------------------ */
 
 function pickThumb(o) {
   if (o.thumbnail) return o.thumbnail;
@@ -146,10 +134,6 @@ async function info(url, { noPlaylist = false } = {}) {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* Download                                                            */
-/* ------------------------------------------------------------------ */
-
 function buildDownloadArgs(spec, printFile) {
   const s = settings.get();
   const a = commonArgs();
@@ -205,11 +189,7 @@ function buildDownloadArgs(spec, printFile) {
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && v !== 'NA' && v !== 'None' ? n : 0; };
 
-/**
- * Run a download. ctx = { update(patch), setKill(fn) }.
- * Resolves with { output, outputs, folder }.
- */
-/** One entry per playlist video, so the UI can show what happens to each of them. */
+// one entry per playlist video so the UI can show each one
 function seedItems(spec) {
   if (spec.kind !== 'playlist') return null;
   const info = new Map((spec.itemInfo || []).map((e) => [Number(e.index), e]));
@@ -340,7 +320,7 @@ function downloadOnce(spec, ctx) {
         const e = new Error(msg);
         e.code = classify(errLines.join('\n'));
         e.detail = errLines.slice(-6).join('\n');
-        // older yt-dlp builds do not know --js-runtimes: retry once without it
+        // old yt-dlp builds don't know --js-runtimes, retry without it
         if (/no such option: --js-runtimes/i.test(errLines.join('\n'))) { state.noJs = true; e.code = 'RETRY_NO_JS'; }
         return reject(e);
       }
@@ -352,11 +332,9 @@ function downloadOnce(spec, ctx) {
 
 const indexOfFile = (f) => { const m = path.basename(f).match(/^(\d+)\s-\s/); return m ? Number(m[1]) : 0; };
 
-/**
- * Download with a safety net: when some playlist items fail (typically because of subtitles / cover embedding
- * or a temporary YouTube hiccup) the missing ones are retried once without those extras, and anything that
- * still fails is reported so the user can see it and use "Download missing".
- */
+// Runs the download. If some playlist items fail (often subtitle or cover embedding, or a YouTube hiccup)
+// they get one more try without those extras; whatever still fails is reported for "Download missing".
+// ctx = { update(patch), setKill(fn) }
 async function download(spec, ctx) {
   const expected = spec.kind === 'playlist' && spec.indexPrefix !== false
     ? (spec.items?.length ? spec.items.map(Number) : (spec.count ? Array.from({ length: spec.count }, (_, i) => i + 1) : []))
@@ -397,7 +375,7 @@ async function download(spec, ctx) {
   };
 }
 
-/** Resolve a directly playable URL for "watch now" (single progressive stream). */
+// direct stream URL for "watch now"
 async function streamUrl(url, quality) {
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();

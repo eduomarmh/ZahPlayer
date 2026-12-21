@@ -1,15 +1,11 @@
 'use strict';
-/**
- * Media tools built on FFmpeg: error scan, repair, compress, convert, trim.
- * Every tool takes (spec, ctx) where ctx = { update(patch), setKill(fn) } and resolves with the output path.
- */
+// FFmpeg tools: scan, repair, compress, convert, trim.
+// Each takes (spec, ctx) with ctx = { update(patch), setKill(fn) } and resolves with the output path.
 const fs = require('node:fs');
 const path = require('node:path');
 const ff = require('./ffmpeg');
 const settings = require('./settings');
 const { extOf, safeName } = require('./util');
-
-/* ---------------------------- helpers ----------------------------- */
 
 function uniquePath(dir, base, ext) {
   let p = path.join(dir, `${base}.${ext}`);
@@ -46,13 +42,11 @@ async function runStep(args, ctx, { duration, label, scale = [0, 1], onLine } = 
 function fail(res, msg) {
   const e = new Error(msg);
   e.detail = res.stderr.split('\n').filter(Boolean).slice(-8).join('\n');
-  // An MP4/MOV cut off before it was finalized has no index ("moov atom"); nothing can rebuild it without a healthy reference file.
+  // an MP4/MOV cut off before it was finalised has no moov atom and can't be rebuilt without a reference file
   if (/moov atom not found/i.test(res.stderr)) e.code = 'NO_INDEX';
   else if (/Invalid data found when processing input/i.test(res.stderr) && !/\bframe=/.test(res.stderr)) e.code = 'UNREADABLE';
   return e;
 }
-
-/* ---------------------------- analyze ----------------------------- */
 
 async function analyze(spec, ctx) {
   const info = await ff.probe(spec.input);
@@ -65,8 +59,6 @@ async function analyze(spec, ctx) {
   );
   return { info, errors: total, samples: lines, ok: total === 0 && res.code === 0, exitCode: res.code };
 }
-
-/* ----------------------------- repair ----------------------------- */
 
 const REPAIR_INPUT = ['-fflags', '+genpts+discardcorrupt+igndts', '-err_detect', 'ignore_err', '-analyzeduration', '100M', '-probesize', '100M'];
 
@@ -111,7 +103,7 @@ async function repair(spec, ctx) {
     return { output: out, report };
   }
 
-  // Auto: scan -> cheapest strategy that produces a clean file -> verify.
+  // auto: scan, try the cheapest fix that gives a clean file, then verify
   ctx.update({ detail: 'scan', progress: 0 });
   const before = await analyze({ input: spec.input }, { update: (p) => ctx.update({ ...p, progress: (p.progress || 0) * 0.2 }), setKill: ctx.setKill });
   report.before = before.errors;
@@ -129,8 +121,6 @@ async function repair(spec, ctx) {
   }
   return { output: out, report };
 }
-
-/* ---------------------------- compress ---------------------------- */
 
 const CRF = {
   h264: { small: 28, balanced: 23, high: 19 },
@@ -190,8 +180,6 @@ async function compress(spec, ctx) {
   return { output: out, report: { before: info.size, after: outSize, ratio: outSize / info.size } };
 }
 
-/* ----------------------------- convert ---------------------------- */
-
 const AUDIO_TARGETS = {
   mp3: ['-c:a', 'libmp3lame'], m4a: ['-c:a', 'aac'], opus: ['-c:a', 'libopus'], ogg: ['-c:a', 'libvorbis'],
   flac: ['-c:a', 'flac'], wav: ['-c:a', 'pcm_s16le'], aac: ['-c:a', 'aac'],
@@ -238,8 +226,6 @@ async function convert(spec, ctx) {
   if (res.code !== 0 || !fs.existsSync(out)) { fs.rmSync(out, { force: true }); throw fail(res, 'Conversion failed'); }
   return { output: out, report: { before: info.size, after: fs.statSync(out).size } };
 }
-
-/* ------------------------------ trim ------------------------------ */
 
 async function trim(spec, ctx) {
   const info = await ff.probe(spec.input);

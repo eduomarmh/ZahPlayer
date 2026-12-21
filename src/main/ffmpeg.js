@@ -6,10 +6,6 @@ const { dirs } = require('./paths');
 const deps = require('./deps');
 const { hash, extOf, isAudio } = require('./util');
 
-/* ------------------------------------------------------------------ */
-/* Process helpers                                                     */
-/* ------------------------------------------------------------------ */
-
 function need(bin, name) {
   if (!bin) {
     const e = new Error(`${name} is not available`);
@@ -19,10 +15,7 @@ function need(bin, name) {
   return bin;
 }
 
-/**
- * Run ffmpeg with machine-readable progress.
- * @returns {{promise: Promise<{code:number, stderr:string}>, kill: Function}}
- */
+// runs ffmpeg and reports progress; returns { promise, kill }
 function run(args, { duration = 0, onProgress, onStderrLine, cwd } = {}) {
   const bin = need(deps.ffmpegPath(), 'ffmpeg');
   const full = ['-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats', ...args];
@@ -87,10 +80,6 @@ function runCapture(bin, args, { timeout = 60000, maxBuffer = 64 * 1024 * 1024 }
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* Probe                                                               */
-/* ------------------------------------------------------------------ */
-
 const probeCache = new Map();
 
 function frac(s) {
@@ -150,10 +139,6 @@ async function probe(file) {
   return info;
 }
 
-/* ------------------------------------------------------------------ */
-/* Thumbnails (queued, cached on disk)                                 */
-/* ------------------------------------------------------------------ */
-
 const NATIVE_EXT = new Set(['mp4', 'm4v', 'mov', 'webm', 'mkv', 'ogv', 'ogg', 'oga', 'opus', 'mp3', 'wav', 'flac', 'aac', 'm4a', 'mka']);
 const BAD_THUMB = new Set();
 let thumbActive = 0;
@@ -192,10 +177,6 @@ function thumbnail(file) {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* Playback preparation (native / remux / transcode)                   */
-/* ------------------------------------------------------------------ */
-
 const V_OK = new Set(['h264', 'vp8', 'vp9', 'av1', 'theora']);
 if (process.platform === 'win32' || process.platform === 'darwin') V_OK.add('hevc');
 const A_OK = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac', 'pcm_s16le', 'pcm_s24le', 'pcm_f32le', 'pcm_u8', 'mp2']);
@@ -208,7 +189,7 @@ function friendlyContainer(names, file) {
   return MAP[ext] || '';
 }
 
-/** 0 = play the file as it is, 1 = remux / transcode audio only, 2 = full transcode */
+// 0 = play as is, 1 = remux or audio-only transcode, 2 = full transcode
 function decideLevel(info, file) {
   const ext = extOf(file);
   const containerOk = NATIVE_EXT.has(ext);
@@ -275,7 +256,7 @@ async function prepare(file, { minLevel = 0, onProgress, audioTrack = 0 } = {}) 
 
 function cancelPrepare(file) { prepareJobs.get(file)?.kill(); }
 
-/** Keep the converted-file cache below ~6 GB, deleting the oldest first. */
+// keep the converted-file cache under about 6 GB, oldest first
 function trimPreparedCache(limit = 6 * 1024 ** 3) {
   try {
     const files = fs.readdirSync(dirs.prepared).map((n) => {
@@ -292,10 +273,6 @@ function trimPreparedCache(limit = 6 * 1024 ** 3) {
     }
   } catch { /* cache trimming is best effort */ }
 }
-
-/* ------------------------------------------------------------------ */
-/* Subtitles                                                           */
-/* ------------------------------------------------------------------ */
 
 const TEXT_SUB = new Set(['subrip', 'srt', 'ass', 'ssa', 'webvtt', 'mov_text', 'text', 'microdvd', 'subviewer', 'sami']);
 const LANG3 = { ara: 'ar', eng: 'en', fra: 'fr', fre: 'fr', deu: 'de', ger: 'de', spa: 'es', ita: 'it', por: 'pt', rus: 'ru',

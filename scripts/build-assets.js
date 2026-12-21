@@ -1,5 +1,5 @@
 'use strict';
-// Generates src/renderer/js/icons.js from the lucide-static set (ISC licence).
+// Builds src/renderer/js/icons.js from lucide-static (ISC).
 const fs = require('node:fs');
 const path = require('node:path');
 

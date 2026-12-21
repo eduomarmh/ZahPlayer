@@ -181,7 +181,7 @@ html[dir="rtl"] .zp-menu { direction: rtl; }
   .zp-time { font-size: 12.5px; }
 }
 
-/* ---- chapters side panel ---- */
+/* chapters side panel */
 .zp-chaps { position: absolute; inset-inline-end: 12px; top: 56px; bottom: 78px; width: min(340px, calc(100% - 24px)); z-index: 8; display: none; flex-direction: column; border-radius: 14px; background: rgba(24,24,26,.94); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 40px rgba(0,0,0,.5); overflow: hidden; direction: ltr; }
 html[dir="rtl"] .zp-chaps { direction: rtl; }
 .zp-chaps.on { display: flex; animation: pop .14s var(--ease); }

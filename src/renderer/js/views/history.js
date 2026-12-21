@@ -29,7 +29,7 @@ export async function historyView(root) {
     if (!await confirmDialog({ title: t('history.clear'), text: t('history.clearText'), confirmLabel: t('history.clear'), danger: true })) return;
     await api('lib:historyClear'); await load();
   } }, icon('trash-2', 'sm'), t('history.clear'));
-  const search = h('input', { class: 'input', placeholder: t('history.search'), spellcheck: 'false', style: { maxWidth: '280px' } });
+  const search = h('input', { class: 'input', placeholder: t('history.search'), spellcheck: 'false', style: { width: '280px', maxWidth: '100%' } });
   search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); render(); });
   const seg = segmented([{ value: 'all', label: t('history.all') }, { value: 'progress', label: t('history.inProgress') }, { value: 'finished', label: t('history.finished') }], filter, (v) => { filter = v; render(); });
   const stats = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } });

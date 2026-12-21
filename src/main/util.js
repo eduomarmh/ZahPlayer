@@ -34,12 +34,12 @@ const hash = (s, len = 20) => crypto.createHash('sha1').update(String(s)).digest
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const naturalCompare = (a, b) => collator.compare(a, b);
 
-/** Make a string safe to use as a file or folder name on every OS. */
+// make a string usable as a file or folder name on any OS
 function safeName(name, fallback = 'Untitled') {
   let cleaned = String(name || '')
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
     .replace(/\s+/g, ' ');
-  // trim leading/trailing dots and spaces (a loop instead of a backtracking regex)
+  // trim dots and spaces from both ends
   let a = 0;
   let b = cleaned.length;
   while (a < b && (cleaned[a] === '.' || cleaned[a] === ' ')) a++;

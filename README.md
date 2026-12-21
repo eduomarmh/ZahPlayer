@@ -1,52 +1,92 @@
 # ZahPlayer
 
-مشغّل فيديو + أداة تحميل + أدوات معالجة وسائط، في برنامج واحد.
-A universal video player, downloader and media toolkit.
+A desktop video player that can also download videos and fix, shrink or convert them. Built with Electron, no UI framework.
 
-## ما الذي يفعله / What it does
+It was written by Omar Mahmoud Hosny at Zahran Software.
 
-| | |
+## What it does
+
+- **Download** a video or a whole playlist from YouTube, TikTok, Instagram, X, Vimeo and about a thousand other sites (it uses yt-dlp). You pick video or audio only, the quality, the format and subtitles. In a playlist you can set a different quality per video, and "Download missing" fetches whatever failed or isn't in the folder yet.
+- **Play** almost anything. Files the browser engine can't play directly get remuxed or transcoded on the fly with FFmpeg (MKV, AVI, WMV, FLV, TS, HEVC and so on).
+- **Folders are playlists.** Any folder in your library that contains videos shows up as a playlist and remembers where you stopped. The History page lists everything you've watched or are in the middle of.
+- **Repair** broken files, **compress** them by quality or to a target size, **convert** them (video, GIF, audio) and **trim** them (fast cut or frame-accurate).
+- The player works like YouTube's, including chapters, hover preview, speed control, subtitles, A-B loop, theater and mini player, picture in picture and screenshots.
+- Arabic and English interface (full right-to-left layout), six themes and a custom accent color.
+
+## Keyboard shortcuts
+
+These are the defaults. All of them can be changed in Settings, Shortcuts.
+
+| Key | Action |
 |---|---|
-| **التحميل / Download** | الصق رابط فيديو أو قائمة تشغيل (YouTube, TikTok, Instagram, X, Vimeo… أكثر من ألف موقع) واختر فيديو أو صوت فقط، والجودة، والصيغة، والترجمة. |
-| **المشغّل / Player** | واجهة واختصارات مثل يوتيوب: فصول على شريط التقدم، معاينة عند التمرير، سرعات، ترجمة، تكرار A–B، مسرح، مصغّر، صورة داخل صورة، لقطة شاشة، إحصائيات تقنية، مؤقت نوم، وغيرها. |
-| **كل مجلد = قائمة تشغيل** | أي مجلد فيه فيديوهات يظهر تلقائياً كقائمة تشغيل ويتذكر موضع المشاهدة. |
-| **أي صيغة / Any format** | يشغّل الملف مباشرة إن أمكن، وإلا يعيد تغليفه أو يحوّله تلقائياً (MKV, AVI, WMV, FLV, TS, HEVC…). |
-| **إصلاح / Repair** | فحص الأخطاء، إعادة بناء الحاوية والفهرس، إصلاح تأخر الصوت، أو إعادة ترميز كاملة. |
-| **ضغط / Compress** | حسب الجودة أو إلى حجم محدد، H.264 / H.265 / AV1 / VP9. |
-| **تحويل وقص / Convert & Trim** | فيديو، GIF، صوت (MP3, M4A, FLAC, …)، وقص سريع أو دقيق. |
-| **تخصيص / Customize** | عربي/إنجليزي (RTL كامل)، 6 مظاهر + لون مميز، كل الاختصارات قابلة للتغيير، ومدة التخطي والسرعة قابلة للتعديل. |
+| Space or K | Play / pause. Hold Space to play at 2x until you let go |
+| Left / Right | Back / forward 5 seconds |
+| J / L | Back / forward 10 seconds |
+| Up / Down | Volume |
+| M | Mute |
+| F | Full screen |
+| T | Theater mode |
+| I | Mini player |
+| C | Subtitles on / off |
+| Shift+. / Shift+, | Faster / slower |
+| , / . | Previous / next frame while paused |
+| 0 to 9 | Jump to 0% to 90% of the video |
+| Shift+N / Shift+P | Next / previous video |
+| R | Loop the video |
+| B | A-B loop |
+| Alt+P | Picture in picture |
+| Alt+S | Screenshot |
+| Home / End | Jump to the start / end |
+| / | Focus the search box |
 
-### اختصارات المشغّل الافتراضية / Default shortcuts
+The skip lengths and the hold-to-speed-up rate are adjustable too.
 
-`Space`/`K` تشغيل وإيقاف (اضغط مطولاً على Space = سرعة 2× حتى تُفلت) · `←` `→` 5 ثواني · `J` `L` 10 ثواني · `↑` `↓` الصوت · `M` كتم · `F` ملء الشاشة · `T` مسرح · `I` مصغّر · `C` ترجمة · `Shift+.` `Shift+,` السرعة · `,` `.` إطار بإطار · `0–9` قفز لنسبة · `Shift+N` `Shift+P` التالي والسابق · `R` تكرار · `B` تكرار مقطع A–B · `Alt+S` لقطة شاشة. كلها قابلة للتغيير من الإعدادات ← الاختصارات.
+## Install
 
-## التشغيل / Running
+Grab the latest installer from the [Releases page](https://github.com/eduomarmh/ZahPlayer/releases) and run it. The first time you open the app, go to Settings, Engines and install yt-dlp and FFmpeg with one click. Without them the player still works, but downloading, repair, compress and convert won't.
 
-**نسخة ويندوز الجاهزة:** فك الضغط وشغّل `ZahPlayer.exe`. عند أول تشغيل افتح الإعدادات ← المحركات وثبّت **yt-dlp** و**FFmpeg** بضغطة واحدة (تنزيل مرة واحدة من المصادر الرسمية على GitHub، مع التحقق من yt-dlp بالـ SHA-256). بدونهما يعمل المشغّل لكن بدون التحميل من الإنترنت والتحويل/الإصلاح/الضغط.
+The installer isn't code-signed, so Windows SmartScreen may warn you on the first run. Choose "More info", then "Run anyway".
 
-**من الكود المصدري:**
+Settings, About has a "Check for updates" button that tells you when a newer release is out.
 
-```bash
-npm install          # يثبّت Electron وFFmpeg وFFprobe
-npm start            # تشغيل البرنامج  (على لينكس: npm run start:linux)
-npm test             # اختبار محركات الفيديو (إصلاح/ضغط/تحويل/قص…)
-npm run dist:win     # إنشاء مثبّت ويندوز في dist/  (على ويندوز يضع الأيقونة تلقائياً)
+## Run from source
+
+You need Node.js 20 or newer.
+
+```
+npm install
+npm start
 ```
 
-يتطلب Node.js 20+.
+On Linux use `npm run start:linux`. On Windows you can also double-click `Run from source (Windows).bat`.
 
-## الهيكل / Structure
+To run the engine tests (repair, compress, convert, trim and so on):
 
 ```
-src/main/       العملية الرئيسية: المكتبة، المهام، yt-dlp، FFmpeg، الأدوات، IPC
-src/preload/    جسر آمن بين الواجهة والنظام
-src/renderer/   الواجهة (JS خالص بدون إطار عمل) + المشغّل + ملفات الترجمة locales/
-src/shared/     الإعدادات الافتراضية والاختصارات
-scripts/        بناء الأيقونات، الاختبار الذاتي، تجهيز المحركات للتغليف
+npm test
 ```
 
-## ملاحظات / Notes
+## Build the installer
 
-- حمّل فقط المحتوى الذي تملك حق تحميله والتزم بشروط كل موقع.
-- الملفات التي تعرّضت للقطع قبل اكتمال التسجيل (MP4 بلا فهرس) لا يمكن إصلاحها بدون ملف سليم مرجعي.
-- ملف exe غير موقّع رقمياً، فقد يعرض ويندوز تحذير SmartScreen عند أول تشغيل (More info ← Run anyway).
+```
+npm run dist:win
+```
+
+The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.3.0` builds the installer and attaches it to a release.
+
+## Project layout
+
+```
+src/main/       main process: library, jobs, yt-dlp, FFmpeg, tools, IPC
+src/preload/    the bridge between the UI and the main process
+src/renderer/   the UI, the player and the translation files (locales/)
+src/shared/     default settings and shortcuts
+scripts/        icon build, self test, engine staging, locale generator
+```
+
+The files in `src/renderer/locales/` are generated. Edit the table in `scripts/gen-locales.py` and run `python3 scripts/gen-locales.py` from the repo root.
+
+## Notes
+
+- Only download content you have the right to download, and follow each site's terms.
+- An MP4 that was cut off before the recording finished has no index, and nothing can rebuild it without a healthy file recorded the same way.

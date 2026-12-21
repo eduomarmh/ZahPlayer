@@ -1,8 +1,5 @@
 'use strict';
-/**
- * The library is just folders on disk: every folder that holds media files is a playlist.
- * Nothing is imported or copied, so the user stays in full control of their files.
- */
+// The library is plain folders on disk. Any folder with media in it is a playlist; nothing gets copied or imported.
 const fs = require('node:fs');
 const path = require('node:path');
 const { shell } = require('electron');
@@ -21,8 +18,6 @@ function init() {
 }
 
 function flush() { progressStore?.flush(); metaStore?.flush(); }
-
-/* ------------------------------ scanning ----------------------------- */
 
 const IGNORE_DIR = /^(\.|\$|node_modules$|System Volume Information$|@eaDir$)/i;
 
@@ -71,7 +66,7 @@ function scan() {
     try { fs.mkdirSync(r, { recursive: true }); } catch { /* read-only location */ }
     visit(r, r, 0);
   }
-  // disambiguate duplicate names
+  // make duplicate names unique
   const names = new Map();
   for (const p of playlists) names.set(p.name, (names.get(p.name) || 0) + 1);
   for (const p of playlists) if (names.get(p.name) > 1) p.name = `${p.name} (${path.basename(path.dirname(p.path))})`;
@@ -118,7 +113,7 @@ function search(q, limit = 200) {
   return out;
 }
 
-/** Everything in every library root, newest first (used by the Home view). */
+// every file in every library root, newest first (Home)
 function recent(limit = 60) {
   const all = [];
   const { playlists } = scan();
@@ -148,8 +143,6 @@ function continueWatching(limit = 12) {
 }
 
 
-/* ------------------------------ watch history ---------------------------- */
-
 function history(limit = 600) {
   const out = [];
   const entries = Object.entries(progressStore.data).filter(([, v]) => v && v.dur > 0).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
@@ -171,8 +164,6 @@ function history(limit = 600) {
 const removeHistory = (files) => { for (const f of [].concat(files)) progressStore.delete(f); };
 const clearHistory = () => { for (const k of Object.keys(progressStore.data)) progressStore.delete(k); };
 
-/* ------------------------------ card info ---------------------------- */
-
 async function cardInfo(file) {
   let st;
   try { st = fs.statSync(file); } catch { return null; }
@@ -189,8 +180,6 @@ async function cardInfo(file) {
   return { ...m, thumb };
 }
 
-/* ------------------------------ progress ---------------------------- */
-
 function setProgress(file, pos, dur) {
   if (!file || !(dur > 0)) return;
   const prev = progressStore.get(file) || {};
@@ -203,8 +192,6 @@ function setProgress(file, pos, dur) {
 }
 const getProgress = (file) => progressStore.get(file) || null;
 const clearProgress = (file) => progressStore.delete(file);
-
-/* ------------------------------ operations -------------------------- */
 
 function uniquePath(dir, base, ext = '') {
   let p = path.join(dir, base + ext);

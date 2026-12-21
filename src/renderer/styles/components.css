@@ -1,4 +1,4 @@
-/* ------------------------------ buttons ------------------------------ */
+/* buttons */
 .btn {
   height: 38px; padding-inline: 16px; border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--surface-3); color: var(--text); font-weight: 500; white-space: nowrap; transition: background .12s, opacity .12s, transform .06s; border: 1px solid transparent;
@@ -22,7 +22,7 @@
 .ibtn.sm { width: 32px; height: 32px; }
 .ibtn.on { color: var(--accent); }
 
-/* ------------------------------ forms ------------------------------ */
+/* forms */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field > label, .lbl { font-size: 12.5px; font-weight: 500; color: var(--text-dim); }
 .input, .select, .textarea {
@@ -68,7 +68,7 @@ html[dir="rtl"] .switch input:checked + i::after { transform: translateX(-16px);
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
 .panel + .panel { margin-top: 14px; }
 
-/* ------------------------------ media cards ------------------------------ */
+/* media cards */
 .grid { display: grid; gap: 24px 18px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .grid.dense { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .card { display: flex; flex-direction: column; gap: 10px; cursor: pointer; min-width: 0; border-radius: var(--r-md); text-align: start; }
@@ -108,7 +108,7 @@ html[dir="rtl"] .switch input:checked + i::after { transform: translateX(-16px);
 .vrow .t { font-weight: 600; font-size: 14px; }
 .vrow .s { color: var(--text-dim); font-size: 12.5px; margin-top: 2px; }
 
-/* ------------------------------ menus / modal / toast ------------------------------ */
+/* menus / modal / toast */
 .menu {
   position: fixed; z-index: 400; min-width: 200px; max-width: 320px; padding: 6px; border-radius: var(--r-md); background: var(--surface-2);
   border: 1px solid var(--line-strong); box-shadow: var(--shadow); animation: pop .12s var(--ease); max-height: 70vh; overflow-y: auto;

@@ -25,7 +25,6 @@ let cleanup = null;
 let lastRoute = '#/home';
 let routeToken = 0;
 
-/* ------------------------------ routing ------------------------------ */
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
   const [pathPart, query = ''] = raw.split('?');
@@ -63,7 +62,6 @@ function updateMini() {
 }
 
 
-/* ------------------------------ draggable mini player ------------------------------ */
 let miniDragReady = false;
 function initMiniDrag() {
   if (miniDragReady) return;
@@ -83,7 +81,7 @@ function initMiniDrag() {
     return c;
   };
   if (pos) { slot.style.left = `${pos.x}px`; slot.style.top = `${pos.y}px`; slot.style.insetInlineEnd = 'auto'; slot.style.right = 'auto'; slot.style.bottom = 'auto'; }
-  // keep a remembered position inside the window whenever the mini player shows up
+  // clamp the saved position to the window
   new MutationObserver(() => { if (slot.classList.contains('on') && slot.style.left) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); }).observe(slot, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('resize', () => { if (slot.style.left && slot.classList.contains('on')) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); });
 
@@ -108,11 +106,10 @@ function initMiniDrag() {
   };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
-  // a drag must not count as a click (the click would expand the player)
+  // dragging shouldn't count as a click
   slot.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 }
 
-/* ------------------------------ keyboard ------------------------------ */
 const isTyping = (el) => el && (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(el.type) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 const MINI_SAFE = new Set(['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'mute', 'nextItem', 'prevItem']);
 
@@ -148,7 +145,6 @@ function toggleSidebar() {
   $('#app').dataset.side = state.route.name === 'watch' || v ? 'min' : 'full';
 }
 
-/* ------------------------------ drag & drop / paste ------------------------------ */
 function setupDrop() {
   const overlay = $('#drop-overlay');
   let depth = 0;
@@ -170,7 +166,6 @@ function setupDrop() {
   });
 }
 
-/* ------------------------------ data refresh ------------------------------ */
 async function refreshLibrary() {
   try { state.library = await api('lib:scan'); } catch { /* keep previous */ }
   renderSidebar(state.route);
@@ -195,7 +190,7 @@ async function applySettings(s, { rerender = false } = {}) {
 }
 
 function rebuildPlayerChrome() {
-  // Labels inside the player are created once; rebuild the instance on language change but keep the current item.
+  // player labels are built once, so recreate it when the language changes
   if (!player) return;
   const item = player.item; const at = player.video.currentTime; const wasPlaying = player.playing;
   const cb = player.cb;
@@ -205,7 +200,6 @@ function rebuildPlayerChrome() {
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
 
-/* ------------------------------ boot ------------------------------ */
 async function boot() {
   const data = await api('settings:get');
   Object.assign(state, { settings: data.settings, defaults: data.defaults, platform: data.platform, version: data.version, locale: data.locale, paths: data.paths });

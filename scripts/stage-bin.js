@@ -1,6 +1,6 @@
-// Copies the engines that ship inside the installer into build/bin/<platform>/ (picked up by electron-builder's extraResources).
-// ffprobe comes from the ffprobe-static npm package (it contains every platform). ffmpeg is staged only when the matching
-// binary is available locally; otherwise the app offers a one-click download of it on first run (Settings → Engines).
+// Copies the bundled engines to build/bin/<platform>/ for electron-builder.
+// ffprobe comes from ffprobe-static. ffmpeg is only copied if a matching binary is available here,
+// otherwise the app downloads it on first run (Settings, Engines).
 // usage: node scripts/stage-bin.js win32 x64
 const fs = require('node:fs');
 const path = require('node:path');

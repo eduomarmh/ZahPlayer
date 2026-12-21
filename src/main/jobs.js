@@ -165,7 +165,7 @@ class Jobs extends EventEmitter {
     this.persist();
   }
 
-  /** Called on quit so child processes do not linger. */
+  // on quit, so no child processes are left behind
   shutdown() {
     for (const j of this.jobs.values()) if (j.status === 'running' && j._kill) { try { j._kill('pause'); } catch { /* ignore */ } }
     this.store?.flush();

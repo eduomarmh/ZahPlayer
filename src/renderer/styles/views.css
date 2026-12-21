@@ -1,8 +1,6 @@
-/* ============================================================
-   Views — watch, playlist, jobs, tools, settings
-   ============================================================ */
+/* views */
 
-/* ------------------------------ watch ------------------------------ */
+/* watch */
 .watch { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 8px 24px 48px; max-width: 1920px; margin-inline: auto; align-items: start; animation: viewIn .22s var(--ease); }
 .watch.solo { grid-template-columns: minmax(0, 1fr); max-width: 1500px; }
 .watch.theater { grid-template-columns: minmax(0, 1fr); padding-inline: 0; max-width: none; }
@@ -32,7 +30,7 @@
   .watch-queue { position: static; max-height: 520px; }
 }
 
-/* ------------------------------ playlist page ------------------------------ */
+/* playlist page */
 .pl-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; padding-top: 12px; }
 .pl-side { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, var(--surface-2)), var(--surface-2) 60%); border: 1px solid var(--line); }
 .pl-side h1 { font-size: 24px; line-height: 1.25; }
@@ -40,7 +38,7 @@
 .pl-side .row.actions { gap: 8px; }
 @media (max-width: 980px) { .pl-layout { grid-template-columns: minmax(0, 1fr); } .pl-side { position: static; } }
 
-/* ------------------------------ job cards ------------------------------ */
+/* job cards */
 .jobs { display: flex; flex-direction: column; gap: 10px; }
 .jc { display: flex; gap: 16px; align-items: flex-start; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
 .jc:hover { border-color: var(--line-strong); }
@@ -60,13 +58,13 @@
 .faint { color: var(--text-faint); }
 .mono { font-family: var(--mono); font-size: .92em; }
 
-/* ------------------------------ dropzone ------------------------------ */
+/* dropzone */
 .dz { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 28px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; text-align: start; transition: border-color .15s, background .15s; width: 100%; }
 .dz:hover, .dz.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .dz.has { justify-content: flex-start; padding: 16px 18px; border-style: solid; border-color: var(--line); cursor: default; }
 .dz-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); flex: none; }
 
-/* ------------------------------ tool panels ------------------------------ */
+/* tool panels */
 .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
 @media (max-width: 1050px) { .tool-grid { grid-template-columns: minmax(0, 1fr); } }
 .lbl { font-size: 12.5px; font-weight: 600; color: var(--text-dim); margin-bottom: 8px; }
@@ -93,7 +91,7 @@
 .report .good { color: var(--ok); }
 .report .bad { color: var(--danger); }
 
-/* ------------------------------ settings ------------------------------ */
+/* settings */
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px; align-items: start; }
 .settings-nav { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 2px; }
 .settings-nav a { display: flex; align-items: center; gap: 12px; height: 40px; padding-inline: 12px; border-radius: var(--r-md); color: var(--text-dim); font-weight: 500; transition: background .12s, color .12s; }
@@ -152,14 +150,17 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .credits a:hover { background: var(--accent); color: var(--accent-ink); }
 .hint { color: var(--text-faint); font-size: 12.5px; line-height: 1.55; }
 
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .settings-nav { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .settings-nav a { flex: none; }
+}
+@media (max-width: 860px) {
   .srow { flex-direction: column; align-items: stretch; gap: 10px; }
   .sc { justify-content: flex-start; }
 }
 
-/* timeline-style sliders read left→right in every language, like the player's seek bar */
+/* sliders stay left to right, like the seek bar */
 .trim-row input[type="range"] { direction: ltr; }
 
 .team-card { display: flex; align-items: center; gap: 16px; }
@@ -168,7 +169,7 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .wa-btn:hover { transform: scale(1.08); }
 .wa-btn svg { width: 24px; height: 24px; }
 
-/* ---- watch history ---- */
+/* watch history */
 .day-head { margin: 18px 4px 6px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .hrow { display: grid; grid-template-columns: 56px 220px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 10px; border-radius: var(--r-md); cursor: pointer; }
 .hrow:hover { background: var(--hover); }
@@ -182,7 +183,7 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .ws { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); margin-top: 3px; }
 .ws.done { color: var(--ok); }
 .ws svg { width: 13px; height: 13px; }
-/* ---- playlist download detail ---- */
+/* playlist download detail */
 .pd { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .pd[hidden] { display: none; }
 .pd-summary { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -215,3 +216,8 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .pd-sub.err { color: var(--danger); }
 .pd-stat { font-size: 12px; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .progress.thin { height: 4px; margin-top: 5px; }
+
+.team-card .who { font-weight: 600; font-size: 16px; margin-top: 2px; }
+.team-card .team { font-weight: 600; margin-top: 6px; }
+.team-card .who, .team-card .team, .team-card .tag { unicode-bidi: plaintext; text-align: start; }
+.credits a { display: inline-flex; align-items: baseline; gap: 8px; }

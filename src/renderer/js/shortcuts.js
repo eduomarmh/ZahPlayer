@@ -1,4 +1,4 @@
-/** Keyboard shortcut engine. Bindings are layout independent (based on KeyboardEvent.code). */
+// Shortcut matching works on KeyboardEvent.code, so it doesn't depend on the keyboard layout.
 
 export const ACTION_GROUPS = [
   { id: 'playback', actions: ['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'frameBack', 'frameForward', 'speedUp', 'speedDown', 'speedReset', 'seekStart', 'seekEnd', 'loop', 'abLoop', 'nextItem', 'prevItem'] },
@@ -55,11 +55,11 @@ export class Shortcuts {
   match(e) {
     const b = bindingFromEvent(e);
     if (!b) return null;
-    // "+" is Shift+Equal on most layouts: let plain Equal bindings match it as well
+    // "+" is Shift+Equal on most layouts, so let a plain Equal binding match it too
     return this.map.get(b) || (b === 'Shift+Equal' ? this.map.get('Equal') : null) || null;
   }
 
-  /** Which other action already uses this binding? */
+  // which other action already uses this binding
   conflict(binding, exceptAction) {
     const a = this.map.get(binding);
     return a && a !== exceptAction ? a : null;

@@ -1,4 +1,4 @@
-/** Thin wrapper over the preload bridge. */
+// wrapper around the preload bridge
 export const zah = window.zah;
 export const api = (channel, ...args) => zah.invoke(channel, ...args);
 export const on = (channel, cb) => zah.on(channel, cb);

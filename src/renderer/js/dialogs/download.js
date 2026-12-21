@@ -57,7 +57,7 @@ export function openDownloadDialog(url) {
       subtitles: d.subtitles || 'none', subtitleLangs: d.subtitleLangs || 'ar,en', embedThumbnail: d.embedThumbnail, embedMetadata: d.embedMetadata, baseDir: state.settings.downloadDir,
       playlistTitle: info.title, indexPrefix: d.playlistIndexPrefix !== false };
     const selected = new Set(isPl ? info.entries.map((e) => e.index) : []);
-    const perQ = {}; // playlist index -> own quality (overrides the common one)
+    const perQ = {}; // playlist index -> quality override
     const rowSels = [];
 
     const heights = isPl || !info.heights.length ? GENERIC_HEIGHTS : info.heights;
@@ -71,7 +71,7 @@ export function openDownloadDialog(url) {
     const audioBox = h('div', { class: 'col', style: { gap: '14px' } });
     const grid2 = (...n) => h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' } }, ...n);
 
-    // ---- quality panel: always on top, with one-tap presets and a size estimate (to save data)
+    // quality panel
     const MB_PER_HOUR = { 144: 40, 240: 90, 360: 250, 480: 450, 720: 900, 1080: 1800, 1440: 3500, 2160: 8000, 4320: 25000 };
     const totalSeconds = () => (isPl ? info.entries.filter((e) => selected.has(e.index)).reduce((a, e) => a + (e.duration || 0), 0) : (info.duration || 0));
     const estEl = h('div', { class: 'est' });

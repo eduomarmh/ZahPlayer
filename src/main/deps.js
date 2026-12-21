@@ -1,12 +1,6 @@
 'use strict';
-/**
- * Locates (and, when asked, installs) the external engines ZahPlayer relies on:
- *   - yt-dlp   downloads from ~1800 sites
- *   - ffmpeg   conversion / repair / compression / thumbnails
- *   - ffprobe  media inspection
- * yt-dlp is fetched from the official GitHub release and verified against the
- * published SHA2-256SUMS file. Nothing here runs at import time.
- */
+// Finds and installs the external engines: yt-dlp, ffmpeg and ffprobe.
+// yt-dlp comes from the official GitHub release and is checked against its SHA2-256SUMS.
 const { app, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -50,7 +44,7 @@ function resolve(name) {
     if (name === 'ffprobe') candidates.push(unpacked(require('ffprobe-static').path));
   } catch { /* optional dev dependency */ }
   for (const c of candidates) if (exists(c)) { cache[name] = c; return c; }
-  // last resort: whatever is on PATH
+  // fall back to PATH
   const onPath = (process.env.PATH || '').split(path.delimiter).map((d) => path.join(d, exe(name))).find(exists);
   if (onPath) { cache[name] = onPath; return onPath; }
   return null;
@@ -107,7 +101,7 @@ async function installYtdlp(onProgress) {
   const dest = path.join(dirs.bin, exe('yt-dlp'));
   const tmp = await download(`${YTDLP_BASE}/${asset}`, dest, onProgress);
   try {
-    // Verify against the official checksum list.
+    // check against the published checksums
     const sumsRes = await net.fetch(`${YTDLP_BASE}/SHA2-256SUMS`);
     if (sumsRes.ok) {
       const sums = await sumsRes.text();

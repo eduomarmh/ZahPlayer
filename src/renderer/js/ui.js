@@ -1,7 +1,6 @@
 import { h, icon, mount, clear, $ } from './util.js';
 import { t } from './i18n.js';
 
-/* ------------------------------- toast ------------------------------- */
 export function toast({ title, text = '', kind = '', timeout = 4500, action } = {}) {
   const host = $('#layer-toast');
   const ic = kind === 'ok' ? 'circle-check' : kind === 'err' ? 'circle-x' : kind === 'warn' ? 'triangle-alert' : 'info';
@@ -17,7 +16,6 @@ export function toast({ title, text = '', kind = '', timeout = 4500, action } = 
   return kill;
 }
 
-/* ------------------------------- modal ------------------------------- */
 export function openModal({ title, body, footer, size = '', onClose, closable = true }) {
   const host = $('#layer-modal');
   const close = (result) => {
@@ -70,7 +68,6 @@ export function promptDialog({ title, label, value = '', confirmLabel, placehold
   });
 }
 
-/* ------------------------------- menus ------------------------------- */
 let closeMenu = null;
 
 export function contextMenu(x, y, items) {
@@ -104,7 +101,6 @@ export function menuFor(anchor, items) {
   return contextMenu(rtl ? r.right : r.left, r.bottom + 4, items);
 }
 
-/* ------------------------------ controls ------------------------------ */
 export function switchEl({ checked = false, onChange }) {
   const input = h('input', { type: 'checkbox', role: 'switch' });
   input.checked = !!checked;

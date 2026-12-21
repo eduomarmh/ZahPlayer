@@ -1,5 +1,5 @@
-// Engine self-test: generates sample media with FFmpeg and runs every tool (analyze/repair/compress/convert/trim/prepare).
-// Run:  npm test   (needs a display or xvfb on Linux:  xvfb-run -a npx electron scripts/selftest.js --no-sandbox)
+// Makes sample media with FFmpeg and runs each tool on it.
+// npm test (on Linux without a display: xvfb-run -a npx electron scripts/selftest.js --no-sandbox)
 const { app } = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -29,13 +29,13 @@ app.whenReady().then(async () => {
     const good = gen('good.mp4', ['-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=12', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=12', '-c:v', 'libx264', '-g', '30', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest']);
     const mkv = gen('exotic.mkv', ['-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25:duration=6', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=6', '-c:v', 'libx265', '-c:a', 'libvorbis', '-shortest']);
     const avi = gen('old.avi', ['-f', 'lavfi', '-i', 'testsrc=size=480x270:rate=25:duration=5', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=5', '-c:v', 'mpeg4', '-c:a', 'mp3', '-shortest']);
-    // damaged copy (index at the front, like most downloads): garbage in the middle + cut-off tail
+    // damaged copy: junk in the middle and a cut-off tail
     const fs1 = gen('good-faststart.mp4', ['-i', good, '-c', 'copy', '-movflags', '+faststart']);
     const buf = fs.readFileSync(fs1); const bad = path.join(work, 'damaged.mp4');
     const cut = Buffer.from(buf.subarray(0, Math.floor(buf.length * 0.8)));
     for (let i = 0; i < 4000; i++) cut[Math.floor(cut.length * 0.4) + i] = (i * 31) & 255;
     fs.writeFileSync(bad, cut);
-    // unrecoverable: index at the end was cut off
+    // index at the end is gone, can't be fixed
     const noMoov = path.join(work, 'no-moov.mp4'); fs.writeFileSync(noMoov, fs.readFileSync(good).subarray(0, Math.floor(fs.statSync(good).size * 0.6)));
 
     const ctx = () => ({ update() {}, setKill() {} });
@@ -78,7 +78,7 @@ app.whenReady().then(async () => {
     const tpi = tp.output && await ff.probe(tp.output);
     ok(tpi && Math.abs(tpi.duration - 3) < 0.3, 'trim precise ≈3s', tpi && tpi.duration.toFixed(2));
 
-    // playback preparation levels
+    // playback levels
     ok(ff.decideLevel(await ff.probe(good), good) === 0, 'h264/aac mp4 plays natively (level 0)');
     const lvMkv = ff.decideLevel(await ff.probe(mkv), mkv); ok(lvMkv >= 1, 'hevc/vorbis mkv needs prepare', `level ${lvMkv}`);
     const lvAvi = ff.decideLevel(await ff.probe(avi), avi); ok(lvAvi === 2, 'mpeg4/mp3 avi needs transcode', `level ${lvAvi}`);

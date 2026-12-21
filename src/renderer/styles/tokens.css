@@ -20,7 +20,7 @@
   --ok: #3ccf91; --warn: #f2b84b; --danger: #f2655b;
 }
 
-/* ---------------- Themes ---------------- */
+/* themes */
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #0f1014; --surface: #15171c; --surface-2: #1c1f26; --surface-3: #252932;

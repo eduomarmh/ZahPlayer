@@ -10,7 +10,6 @@ export const THEMES = ['dark', 'light', 'black', 'slate', 'mocha', 'paper'];
 
 export function navigate(hash) { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; }
 
-/* ------------------------------ theme ------------------------------ */
 function luminance(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
   if (!m) return 0.5;
@@ -29,7 +28,6 @@ export function applyTheme() {
   api('app:setTitleBar', { color: cs.getPropertyValue('--bg').trim(), symbol: cs.getPropertyValue('--text').trim(), light: ['light', 'paper'].includes(s.theme) }).catch(() => {});
 }
 
-/* ------------------------------ topbar ------------------------------ */
 export function renderTopbar({ onToggleSidebar }) {
   const bar = $('#topbar');
   const input = h('input', { type: 'text', id: 'omni', placeholder: t('omni.placeholder'), spellcheck: 'false', autocomplete: 'off', 'aria-label': t('omni.placeholder') });
@@ -62,7 +60,6 @@ export function renderTopbar({ onToggleSidebar }) {
     h('div', { class: 'top-actions' }, themeBtn, langBtn));
 }
 
-/* ------------------------------ sidebar ------------------------------ */
 export function renderSidebar(route) {
   const side = $('#sidebar');
   const active = state.jobs ? [...state.jobs.values()].filter((j) => j.status === 'running' || j.status === 'queued').length : 0;

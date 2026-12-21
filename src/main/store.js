@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-/** Small JSON file store with atomic, debounced writes. No native deps. */
+// JSON file store with debounced, atomic writes
 class JsonStore {
   constructor(file, fallback = {}) {
     this.file = file;

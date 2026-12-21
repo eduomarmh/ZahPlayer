@@ -2,7 +2,7 @@ import { state, bus } from './bus.js';
 import { shuffle } from './util.js';
 import { api } from './api.js';
 
-/** Play-queue orchestration around the single Player instance. */
+// play queue on top of the single Player
 export const host = { player: null, navigate: null };
 
 export function initPlayback(player, navigate) { host.player = player; host.navigate = navigate; }
@@ -71,7 +71,7 @@ export function prev() {
 export function setShuffle(v) { q().shuffle = v; q()._order = null; if (v && q().items.length) { q()._order = shuffle([...Array(q().items.length).keys()]); const p = q()._order.indexOf(q().index); if (p > 0) [q()._order[0], q()._order[p]] = [q()._order[p], q()._order[0]]; } bus.emit('queue:changed'); }
 export function setLoopAll(v) { q().loop = v ? 'all' : 'off'; bus.emit('queue:changed'); }
 
-/** Open arbitrary paths (drag & drop, "Open with", file dialog). */
+// open arbitrary paths (drop, "Open with", file dialog)
 export async function openPaths(paths) {
   const r = await api('lib:resolveOpen', paths);
   if (!r.queue.length) return false;
@@ -80,7 +80,7 @@ export async function openPaths(paths) {
   return true;
 }
 
-/** Stream a remote URL (single progressive stream resolved by yt-dlp). */
+// stream a remote URL through yt-dlp
 export async function playStream({ url, title, sourceUrl, thumbnail, quality = 'best', qualityOptions }) {
   const res = await api('dl:stream', sourceUrl || url, quality);
   const item = { url: res.url, sourceUrl: sourceUrl || url, name: title, kind: 'video', stream: true, thumbnail, quality, qualityOptions, qualityLabel: qualityOptions?.find((o) => o.value === quality)?.label };
@@ -94,7 +94,7 @@ export async function playStream({ url, title, sourceUrl, thumbnail, quality = '
   return res;
 }
 
-/** Play a file as part of its folder (playlist). */
+// play a file together with its folder
 export async function playInContext(file, dir, opts = {}) {
   const r = await api('lib:list', dir, state.settings.ui.librarySort || 'name');
   const idx = Math.max(0, r.items.findIndex((i) => i.path === file));

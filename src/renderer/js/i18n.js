@@ -23,12 +23,16 @@ export const lang = () => current;
 export const isRtl = () => current === 'ar';
 
 export function t(key, vars) {
+  if (vars && vars.n === 1) {
+    const one = dict[key + '.one'] ?? fallback[key + '.one'];
+    if (one !== undefined) key = key + '.one';
+  }
   let s = dict[key] ?? fallback[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
   return s;
 }
 
-/** Localised language name, e.g. "ar" → "Arabic"/"العربية" */
+// language name in the UI language
 export function langName(code) {
   if (!code || /^(und|zxx|mis|mul)$/i.test(code)) return '';
   try { return new Intl.DisplayNames([current], { type: 'language' }).of(code) || code; } catch { return code; }

@@ -39,7 +39,6 @@ export async function settingsView(root, route) {
   return () => offs.forEach((f) => f());
 }
 
-/* ------------------------------ general ------------------------------ */
 function general(el, offs = []) {
   const s = state.settings;
   const themeGrid = h('div', { class: 'theme-grid' }, THEMES.map((th) => h('button', { class: `theme-tile ${s.theme === th ? 'on' : ''}`, dataset: { theme: th }, onclick: () => set({ theme: th }) },
@@ -47,7 +46,7 @@ function general(el, offs = []) {
   const accents = h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, ACCENTS.map((c) => h('button', { class: `swatch ${s.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}`, dataset: { color: c }, style: { background: c }, 'aria-label': c, onclick: () => set({ accent: c }) })),
     (() => { const i = h('input', { type: 'color', value: s.accent, class: 'swatch-input', 'aria-label': t('settings.customAccent') }); i.addEventListener('change', () => set({ accent: i.value })); return i; })());
 
-  // keep the "selected" marks in step with the real settings (they used to stay on the old theme/colour until a reload)
+  // refresh the selected theme/colour marks when settings change
   const syncMarks = () => {
     const cur = state.settings;
     themeGrid.querySelectorAll('.theme-tile').forEach((b) => b.classList.toggle('on', b.dataset.theme === cur.theme));
@@ -80,7 +79,6 @@ function general(el, offs = []) {
       dirRow(t('settings.toolsDir'), t('settings.toolsDirDesc'), 'toolsDir')));
 }
 
-/* ------------------------------ player ------------------------------ */
 function player(el) {
   const p = state.settings.player;
   const up = (k, v) => set({ player: { [k]: v } });
@@ -107,7 +105,6 @@ function player(el) {
       row(t('settings.transcode'), t('settings.transcodeDesc'), sw(p.transcodeUnsupported, (v) => up('transcodeUnsupported', v)))));
 }
 
-/* ------------------------------ shortcuts ------------------------------ */
 function shortcuts(el, offs) {
   const p = () => state.settings.player;
   const labelFor = (a) => {
@@ -135,7 +132,7 @@ function shortcuts(el, offs) {
       done();
       const patch = {};
       const arr = [...state.settings.shortcuts[action]];
-      // steal the key from whichever action had it
+      // take the key away from the action that had it
       for (const [other, binds] of Object.entries(state.settings.shortcuts)) {
         if (other !== action && binds.includes(b)) { patch[other] = binds.filter((x) => x !== b); toast({ title: t('sc.reassigned'), text: `${labelParts(b).join('+')} · ${labelFor(other)}`, kind: 'warn' }); }
       }
@@ -177,7 +174,6 @@ function shortcuts(el, offs) {
     list);
 }
 
-/* ------------------------------ downloads ------------------------------ */
 function downloads(el) {
   const d = state.settings.download;
   const up = (k, v) => set({ download: { [k]: v } });
@@ -192,7 +188,6 @@ function downloads(el) {
     row(t('settings.proxy'), t('settings.proxyDesc'), proxy)));
 }
 
-/* ------------------------------ engines ------------------------------ */
 async function engines(el, offs) {
   const draw = async () => {
     const st = await refreshEngines();
@@ -218,20 +213,35 @@ async function engines(el, offs) {
   void offs;
 }
 
-/* ------------------------------ about ------------------------------ */
+function updateRow() {
+  const msg = h('span', { class: 'muted' });
+  const btn = h('button', { class: 'btn sm' }, icon('refresh-cw', 'sm'), t('about.checkUpdate'));
+  btn.onclick = async () => {
+    btn.disabled = true; msg.textContent = t('about.checking');
+    try {
+      const r = await api('app:checkUpdate');
+      if (r.newer) {
+        mount(msg, h('span', null, t('about.updateAvail', { v: iso(r.latest) }), ' '), h('a', { href: '#', onclick: (e) => { e.preventDefault(); api('app:openExternal', r.download); } }, t('about.download')));
+      } else msg.textContent = t('about.upToDate');
+    } catch { msg.textContent = t('about.updateFail'); }
+    btn.disabled = false;
+  };
+  return h('div', { class: 'row update-row' }, btn, msg);
+}
+
 function about(el) {
   const credits = [['Electron', 'electronjs.org'], ['yt-dlp', 'github.com/yt-dlp/yt-dlp'], ['FFmpeg', 'ffmpeg.org'], ['Lucide icons', 'lucide.dev'], ['Inter', 'rsms.me/inter'], ['IBM Plex Sans Arabic', 'ibm.com/plex']];
   mount(el, h('div', { class: 'panel about' },
     h('img', { src: 'assets/logo-256.png', alt: '', width: 96, height: 96 }),
-    h('div', null, h('h1', null, 'ZahPlayer'), h('div', { class: 'muted' }, `${t('about.version')} ${state.version}`), h('p', { style: { marginTop: '10px', maxWidth: '520px' }, class: 'muted' }, t('about.text'))),
+    h('div', null, h('h1', null, 'ZahPlayer'), h('div', { class: 'muted' }, `${t('about.version')} ${state.version}`), h('div', { style: { marginTop: '10px' } }, updateRow()), h('p', { style: { marginTop: '10px', maxWidth: '520px' }, class: 'muted' }, t('about.text'))),
   ), h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '10px' } }, t('about.credits')), h('div', { class: 'credits' }, credits.map(([n, u]) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); api('app:openExternal', `https://${u}`); } }, h('b', null, n), h('span', { class: 'faint' }, u)))),
     h('p', { class: 'hint', style: { marginTop: '12px' } }, t('about.legal'))),
   h('div', { class: 'panel team-card' },
     h('img', { src: 'assets/zahran-logo.png', alt: 'Zahran Software', width: 72, height: 72 }),
     h('div', { class: 'grow' },
       h('div', { class: 'faint' }, t('about.developer')),
-      h('div', { style: { fontWeight: 600, fontSize: '16px' }, dir: 'ltr' }, t('about.devName')),
-      h('div', { style: { marginTop: '4px', fontWeight: 600 }, dir: 'ltr' }, t('about.team')),
-      h('div', { class: 'muted', dir: 'ltr' }, t('about.teamTag'))),
+      h('div', { class: 'who' }, t('about.devName')),
+      h('div', { class: 'team' }, t('about.team')),
+      h('div', { class: 'muted tag' }, t('about.teamTag'))),
     h('a', { href: '#', class: 'wa-btn', title: t('about.whatsapp'), 'aria-label': t('about.whatsapp'), html: WA_ICON, onclick: (e) => { e.preventDefault(); api('app:openExternal', `https://wa.me/${WA_NUMBER}`); } })));
 }

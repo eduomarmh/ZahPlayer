@@ -7,7 +7,7 @@
 }
 .app[data-side="min"] { grid-template-columns: var(--side-w-min) minmax(0, 1fr); }
 
-/* ------------------------------ topbar ------------------------------ */
+/* topbar */
 .topbar {
   grid-area: top; display: flex; align-items: center; gap: 16px;
   padding-block: 0;
@@ -33,7 +33,7 @@ html[data-platform="darwin"] .topbar { padding-left: 88px; }
 .omni .acts { position: absolute; inset-inline-end: 6px; display: flex; gap: 2px; }
 .top-actions { display: flex; align-items: center; gap: 4px; }
 
-/* ------------------------------ sidebar ------------------------------ */
+/* sidebar */
 .sidebar {
   grid-area: side; overflow-y: auto; overflow-x: hidden; padding: 8px 12px 12px;
   display: flex; flex-direction: column; gap: 2px; background: var(--bg);
@@ -59,7 +59,7 @@ html[dir="rtl"] .side-title { letter-spacing: 0; }
 .app[data-side="min"] .side-item .count, .app[data-side="min"] .side-title, .app[data-side="min"] .side-pl, .app[data-side="min"] .side-foot, .app[data-side="min"] .side-sep { display: none; }
 .app[data-side="min"] .side-item .badge { position: absolute; top: 6px; inset-inline-end: 12px; min-width: 16px; height: 16px; font-size: 10px; padding-inline: 4px; }
 
-/* ------------------------------ main ------------------------------ */
+/* main */
 .main { grid-area: main; overflow-y: auto; overflow-x: hidden; position: relative; border-top-left-radius: 0; }
 .view { padding: 8px 28px 48px; max-width: 1760px; margin-inline: auto; animation: viewIn .22s var(--ease); }
 @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

@@ -1,5 +1,5 @@
 'use strict';
-const { ipcMain, dialog, shell, clipboard, nativeTheme, app } = require('electron');
+const { ipcMain, dialog, shell, clipboard, nativeTheme, app, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -20,7 +20,7 @@ function registerIpc({ getWindow, sendOpen }) {
   const win = () => getWindow();
   const emit = (ch, ...a) => { const w = win(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
 
-  /** Every handler answers with an envelope so error codes survive the IPC boundary. */
+  // handlers reply with { ok, data | error } so error codes survive IPC
   const handle = (channel, fn) => {
     ipcMain.handle(channel, async (_e, ...args) => {
       try { return { ok: true, data: await fn(...args) }; } catch (err) {
@@ -29,14 +29,12 @@ function registerIpc({ getWindow, sendOpen }) {
     });
   };
 
-  /* ------------------------------ settings ------------------------------ */
   handle('settings:get', () => ({
     settings: settings.get(), defaults: settings.defaults, platform: process.platform, version: app.getVersion(),
     locale: app.getLocale(), paths: { videos: dirs.videos, userData: dirs.data },
   }));
   handle('settings:set', (patch) => { const s = settings.set(patch); emit('settings:changed', s); return s; });
 
-  /* -------------------------------- app --------------------------------- */
   handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
   handle('app:showInFolder', (raw) => { const p = cleanPath(raw); if (fs.existsSync(p)) { const st = fs.statSync(p); if (st.isDirectory()) return shell.openPath(p); shell.showItemInFolder(p); } });
   handle('app:pickFiles', async (opts = {}) => {
@@ -69,8 +67,20 @@ function registerIpc({ getWindow, sendOpen }) {
     return file;
   });
   handle('app:version', () => app.getVersion());
+  handle('app:checkUpdate', async () => {
+    const res = await net.fetch('https://api.github.com/repos/eduomarmh/ZahPlayer/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.status === 404) return { current: app.getVersion(), latest: null, newer: false };
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    const rel = await res.json();
+    const latest = String(rel.tag_name || '').replace(/^v/i, '');
+    const num = (v) => v.split('.').map((x) => parseInt(x, 10) || 0);
+    const [a, b] = [num(latest), num(app.getVersion())];
+    let newer = false;
+    for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) { newer = (a[i] || 0) > (b[i] || 0); break; } }
+    const exe = (rel.assets || []).find((x) => /setup.*\.exe$/i.test(x.name));
+    return { current: app.getVersion(), latest, newer, url: rel.html_url, download: exe ? exe.browser_download_url : rel.html_url };
+  });
 
-  /* ------------------------------- library ------------------------------ */
   handle('lib:scan', () => library.scan());
   handle('lib:list', (dir, sort) => library.list(cleanPath(dir), sort));
   handle('lib:recent', () => library.recent());
@@ -95,7 +105,6 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('progress:get', (file) => library.getProgress(file));
   handle('progress:clear', (file) => library.clearProgress(file));
 
-  /* ------------------------------- playback ----------------------------- */
   handle('play:prepare', async (file, minLevel = 0, audioTrack = 0) => {
     const onProgress = (p) => emit('prepare:progress', { file, fraction: p.fraction, speed: p.speed, eta: p.eta });
     const r = await ff.prepare(file, { minLevel, onProgress, audioTrack });
@@ -114,7 +123,6 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('play:probe', (file) => ff.probe(file));
   handle('play:mediaUrl', (file) => mediaUrl(file));
 
-  /* ------------------------------ downloads ----------------------------- */
   handle('dl:info', (url, opts) => ytdlp.info(String(url).trim(), opts || {}));
   handle('dl:start', (spec) => {
     const s = settings.get();
@@ -122,7 +130,7 @@ function registerIpc({ getWindow, sendOpen }) {
     const outputDir = (spec.outputDirExact ? cleanPath(spec.outputDirExact) : null) || (spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base);
     if (spec.kind === 'playlist') playlist.saveMeta(outputDir, { url: spec.url, title: spec.playlistTitle || spec.title, options: playlist.pickOptions(spec) });
     const add = (sp, title) => jobs.add({ type: 'download', title, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: { ...s.download, ...sp, outputDir } });
-    // per-video quality: one job per distinct quality, all writing into the same playlist folder
+    // one job per distinct quality, all into the same folder
     if (spec.kind === 'playlist' && spec.itemQualities && Object.keys(spec.itemQualities).length && spec.items?.length) {
       const groups = new Map();
       for (const i of spec.items) { const q = spec.itemQualities[i] || spec.quality; (groups.get(q) || groups.set(q, []).get(q)).push(i); }
@@ -143,7 +151,6 @@ function registerIpc({ getWindow, sendOpen }) {
     return r;
   });
 
-  /* -------------------------------- jobs -------------------------------- */
   handle('jobs:list', () => jobs.list());
   handle('jobs:cancel', (id) => jobs.cancel(id));
   handle('jobs:pause', (id) => jobs.pause(id));
@@ -151,14 +158,12 @@ function registerIpc({ getWindow, sendOpen }) {
   handle('jobs:remove', (id) => jobs.remove(id));
   handle('jobs:clearFinished', () => jobs.clearFinished());
 
-  /* -------------------------------- tools ------------------------------- */
   handle('tools:start', (type, spec) => {
     if (!spec?.input || !fs.existsSync(spec.input)) { const e = new Error('Input file not found'); e.code = 'NO_INPUT'; throw e; }
     const title = path.basename(spec.input);
     return jobs.add({ type, title, subtitle: type, spec });
   });
 
-  /* -------------------------------- deps -------------------------------- */
   handle('deps:status', () => deps.status());
   handle('deps:installYtdlp', async () => {
     const r = await deps.installYtdlp((f) => emit('deps:progress', { name: 'ytdlp', fraction: f }));

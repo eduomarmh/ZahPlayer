@@ -33,7 +33,7 @@ function statusText(job) {
   }
 }
 
-/** A job row that updates in place (so buttons stay clickable while progress ticks). */
+// job row that updates in place so the buttons keep working
 export function jobCard(job, { renderReport } = {}) {
   const thumbEl = h('div', { class: 'jc-thumb' });
   const title = h('div', { class: 'jc-title clamp1', dir: 'auto' });
@@ -110,7 +110,7 @@ export function jobCard(job, { renderReport } = {}) {
   return { el, update, id: job.id };
 }
 
-/** Keeps a container in sync with state.jobs for jobs matching `filter`. */
+// keep a container in sync with state.jobs
 export function jobList(container, filter, opts = {}) {
   const cards = new Map();
   const statusSig = new Map();
