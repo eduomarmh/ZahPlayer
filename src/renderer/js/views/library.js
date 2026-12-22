@@ -86,7 +86,8 @@ export async function playlistView(root, route) {
         h('button', { class: 'btn sm ghost', onclick: async () => {
           const files = await api('app:pickFiles');
           if (!files.length) return;
-          await api('lib:addFiles', dir, files, false);
+          const kill = toast({ title: t('library.copying'), timeout: 0 });
+          try { await api('lib:addFiles', dir, files, false); } catch (e) { toast({ title: t('common.error'), text: e.message, kind: 'err' }); return; } finally { kill(); }
           toast({ title: t('library.filesAdded', { n: files.length }), kind: 'ok' });
           render(); bus.emit('library:changed');
         } }, icon('file-plus', 'sm'), t('library.addFiles'))));

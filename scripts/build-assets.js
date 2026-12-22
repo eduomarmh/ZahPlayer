@@ -8,7 +8,7 @@ const NAMES = [
   'skip-back', 'skip-forward', 'volume-2', 'volume-1', 'volume-x', 'maximize', 'minimize',
   'rectangle-horizontal', 'picture-in-picture-2', 'subtitles', 'captions', 'chevron-right', 'chevron-left',
   'chevron-down', 'check', 'repeat', 'repeat-1', 'shuffle', 'list-video', 'folder', 'folder-open', 'folder-plus',
-  'file-video', 'music', 'film', 'clock', 'trash-2', 'pencil', 'ellipsis-vertical', 'refresh-cw', 'fast-forward', 'rotate-ccw',
+  'file-video', 'music', 'film', 'clock', 'trash-2', 'pencil', 'ellipsis-vertical', 'refresh-cw', 'fast-forward', 'square-arrow-down-right', 'rotate-ccw',
   'rotate-cw', 'external-link', 'copy', 'camera', 'gauge', 'sun', 'moon', 'palette', 'languages', 'keyboard',
   'info', 'triangle-alert', 'circle-check', 'circle-x', 'loader-circle', 'scissors', 'shrink', 'hard-drive',
   'sliders-horizontal', 'panel-left', 'history', 'arrow-down-to-line', 'eye', 'audio-lines', 'video', 'clipboard-paste',

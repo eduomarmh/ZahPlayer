@@ -33,6 +33,7 @@
 .zp-spinner { position: absolute; inset: 0; display: none; place-items: center; z-index: 4; pointer-events: none; }
 .zp[data-loading="1"] .zp-spinner { display: grid; }
 .zp-spinner i { width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgba(255,255,255,.22); border-top-color: #fff; animation: spin .8s linear infinite; }
+.zp:not([data-loading="1"]) .zp-spinner i { animation: none; }
 .zp-flash { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 4; }
 .zp-flash div { width: 76px; height: 76px; border-radius: 50%; background: rgba(0,0,0,.55); display: grid; place-items: center; opacity: 0; }
 .zp-flash div .i { width: 36px; height: 36px; }

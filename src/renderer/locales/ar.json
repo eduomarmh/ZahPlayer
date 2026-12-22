@@ -109,6 +109,8 @@
  "library.shuffle": "عشوائي",
  "library.sortBy": "ترتيب حسب",
  "library.addFiles": "إضافة ملفات",
+ "library.trashFailed": "تعذر النقل إلى سلة المحذوفات. قد يكون الملف مفتوحا في برنامج آخر.",
+ "library.copying": "جار نسخ الملفات…",
  "library.filesAdded": "تمت إضافة {n} ملف",
  "library.filesAdded.one": "تمت إضافة ملف واحد",
  "library.emptyPlaylist": "هذه القائمة فارغة",

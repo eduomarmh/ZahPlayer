@@ -15,13 +15,18 @@ function need(bin, name) {
   return bin;
 }
 
+const running = new Set();
+const killAll = () => { for (const c of running) { try { c.kill('SIGKILL'); } catch { /* already gone */ } } };
+
 // runs ffmpeg and reports progress; returns { promise, kill }
 function run(args, { duration = 0, onProgress, onStderrLine, cwd } = {}) {
   const bin = need(deps.ffmpegPath(), 'ffmpeg');
   const full = ['-hide_banner', '-nostdin', '-y', '-progress', 'pipe:1', '-nostats', ...args];
   const child = spawn(bin, full, { windowsHide: true, cwd });
+  running.add(child);
   let stderr = '';
   let buf = '';
+  const state = {};
   let killed = false;
   let errBuf = '';
   child.stderr.on('data', (d) => {
@@ -36,7 +41,6 @@ function run(args, { duration = 0, onProgress, onStderrLine, cwd } = {}) {
   child.stdout.on('data', (d) => {
     buf += d.toString();
     let i;
-    const state = {};
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
@@ -62,8 +66,8 @@ function run(args, { duration = 0, onProgress, onStderrLine, cwd } = {}) {
     }
   });
   const promise = new Promise((resolve, reject) => {
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ code: killed ? -1 : code, stderr, killed }));
+    child.on('error', (e) => { running.delete(child); reject(e); });
+    child.on('close', (code) => { running.delete(child); resolve({ code: killed ? -1 : code, stderr, killed }); });
   });
   return {
     promise,
@@ -163,9 +167,10 @@ function thumbnail(file) {
     thumbQueue.push(async () => {
       try {
         let dur = 0;
-        try { dur = (await probe(file)).duration; } catch { /* use default seek */ }
-        const at = dur > 20 ? Math.min(dur * 0.12, 90) : dur > 2 ? dur / 3 : 0;
-        const r = run(['-ss', at.toFixed(2), '-i', file, '-map', '0:v:0', '-frames:v', '1',
+        let still = false; // embedded cover art is a single frame, any -ss makes ffmpeg skip it
+        try { const p = await probe(file); dur = p.duration; still = !p.hasVideo; } catch { /* use default seek */ }
+        const at = still ? 0 : dur > 20 ? Math.min(dur * 0.12, 90) : dur > 2 ? dur / 3 : 0;
+        const r = run([...(at ? ['-ss', at.toFixed(2)] : []), '-i', file, '-map', '0:v:0', '-frames:v', '1',
           '-vf', 'scale=480:-2:flags=lanczos', '-q:v', '4', out]);
         const timer = setTimeout(() => r.kill(), 25000);
         const res = await r.promise;
@@ -177,9 +182,9 @@ function thumbnail(file) {
   });
 }
 
-const V_OK = new Set(['h264', 'vp8', 'vp9', 'av1', 'theora']);
+const V_OK = new Set(['h264', 'vp8', 'vp9', 'av1']);
 if (process.platform === 'win32' || process.platform === 'darwin') V_OK.add('hevc');
-const A_OK = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac', 'pcm_s16le', 'pcm_s24le', 'pcm_f32le', 'pcm_u8', 'mp2']);
+const A_OK = new Set(['aac', 'mp3', 'opus', 'vorbis', 'flac', 'pcm_s16le', 'pcm_s24le', 'pcm_f32le', 'pcm_u8']);
 
 function friendlyContainer(names, file) {
   const ext = String(extOf(file) || '').toLowerCase();
@@ -202,9 +207,19 @@ function decideLevel(info, file) {
   return 0;
 }
 
-const prepareJobs = new Map(); // key -> {kill}
+const prepareJobs = new Map(); // file -> { run, done }
 
-async function prepare(file, { minLevel = 0, onProgress, audioTrack = 0 } = {}) {
+async function prepare(file, opts = {}) {
+  // the same file can be asked for twice when switching back and forth, two ffmpegs must not write one output
+  const prev = prepareJobs.get(file);
+  if (prev) { prev.run?.kill(); await prev.done.catch(() => {}); }
+  const slot = { run: null, done: null };
+  slot.done = prepareFile(file, opts, slot);
+  prepareJobs.set(file, slot);
+  try { return await slot.done; } finally { if (prepareJobs.get(file) === slot) prepareJobs.delete(file); }
+}
+
+async function prepareFile(file, { minLevel = 0, onProgress, audioTrack = 0 }, slot) {
   const info = await probe(file);
   let level = Math.max(decideLevel(info, file), minLevel, audioTrack > 0 ? 1 : 0);
   if (level === 1 && info.hasVideo && !V_OK.has(info.video.codec)) level = 2;
@@ -239,25 +254,26 @@ async function prepare(file, { minLevel = 0, onProgress, audioTrack = 0 } = {}) 
   args.push('-f', audioOnly ? 'ipod' : 'mp4', tmp);
 
   const r = run(args, { duration: info.duration, onProgress });
-  prepareJobs.set(file, r);
-  let res;
-  try { res = await r.promise; } finally { prepareJobs.delete(file); }
+  slot.run = r;
+  const res = await r.promise;
   if (res.killed) { fs.rmSync(tmp, { force: true }); const e = new Error('cancelled'); e.code = 'CANCELLED'; throw e; }
   if (res.code !== 0 || !fs.existsSync(tmp)) {
     fs.rmSync(tmp, { force: true });
+    // some streams can't be copied into MP4, a full transcode still works
+    if (level === 1 && info.hasVideo) return prepareFile(file, { minLevel: 2, onProgress, audioTrack }, slot);
     const e = new Error('Could not convert this file for playback');
     e.detail = res.stderr.split('\n').slice(-6).join('\n');
     throw e;
   }
   fs.renameSync(tmp, out);
-  trimPreparedCache();
+  trimPreparedCache(out);
   return { level, file: out, info };
 }
 
-function cancelPrepare(file) { prepareJobs.get(file)?.kill(); }
+function cancelPrepare(file) { prepareJobs.get(file)?.run?.kill(); }
 
 // keep the converted-file cache under about 6 GB, oldest first
-function trimPreparedCache(limit = 6 * 1024 ** 3) {
+function trimPreparedCache(keep, limit = 6 * 1024 ** 3) {
   try {
     const files = fs.readdirSync(dirs.prepared).map((n) => {
       const p = path.join(dirs.prepared, n);
@@ -268,6 +284,7 @@ function trimPreparedCache(limit = 6 * 1024 ** 3) {
     files.sort((a, b) => a.t - b.t);
     for (const f of files) {
       if (total <= limit) break;
+      if (f.p === keep) continue;
       fs.rmSync(f.p, { force: true });
       total -= f.size;
     }
@@ -371,6 +388,6 @@ async function embeddedSubtitles(file, info) {
 }
 
 module.exports = {
-  run, runCapture, probe, thumbnail, prepare, cancelPrepare, subtitlesFor, convertSubtitleFile, embeddedSubtitles, decideLevel, srtToVtt,
+  run, killAll, runCapture, probe, thumbnail, prepare, cancelPrepare, subtitlesFor, convertSubtitleFile, embeddedSubtitles, decideLevel, srtToVtt,
   normLang, isAudio,
 };

@@ -9,6 +9,9 @@ const { dirs } = require('./paths');
 const { hash } = require('./util');
 
 const state = { noJs: false };
+const running = new Set();
+const track = (child) => { running.add(child); child.on('close', () => running.delete(child)); return child; };
+const killAll = () => { for (const c of running) killTree(c); };
 
 function engineError() {
   const e = new Error('yt-dlp is not installed');
@@ -83,7 +86,7 @@ async function info(url, { noPlaylist = false } = {}) {
   args.push(noPlaylist ? '--no-playlist' : '--yes-playlist');
   args.push('--', url);
   const json = await new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { windowsHide: true, env: env() });
+    const child = track(spawn(bin, args, { windowsHide: true, env: env() }));
     let out = '';
     const errLines = [];
     const timer = setTimeout(() => { killTree(child); }, 120000);
@@ -123,7 +126,7 @@ async function info(url, { noPlaylist = false } = {}) {
     };
   }
   const formats = json.formats || [];
-  const heights = [...new Set(formats.filter((f) => f.vcodec && f.vcodec !== 'none' && f.height).map((f) => f.height))].sort((a, b) => b - a);
+  const heights = [...new Set(formats.filter((f) => f.vcodec && f.vcodec !== 'none' && f.height).map((f) => Math.min(f.height, f.width || f.height)))].sort((a, b) => b - a);
   const subLangs = Object.keys(json.subtitles || {});
   const autoLangs = Object.keys(json.automatic_captions || {}).filter((l) => !l.includes('-') && ['ar', 'en', 'fr', 'es', 'de', 'tr', 'ru', 'hi', 'ur', 'id', 'pt', 'it', 'ja', 'ko', 'zh'].includes(l));
   return {
@@ -147,7 +150,8 @@ function buildDownloadArgs(spec, printFile) {
       if (!['flac', 'wav'].includes(spec.audioFormat)) a.push('--audio-quality', `${spec.audioBitrate || 192}K`);
     }
   } else {
-    a.push('-f', H ? `bv*[height<=${H}]+ba/b[height<=${H}]/bv*+ba/b` : 'bv*+ba/b');
+    // the limit goes through -S res: because it looks at the shorter side, height<= picks a blurry file for vertical videos
+    a.push('-f', 'bv*+ba/b');
     const container = spec.container || 'mp4';
     const sort = [H ? `res:${H}` : 'res'];
     if (container === 'mp4') sort.push('vcodec:h264', 'acodec:aac');
@@ -380,10 +384,9 @@ async function streamUrl(url, quality) {
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();
   const H = quality && quality !== 'best' ? Number(quality) : 0;
-  const fmt = H ? `b[height<=${H}][protocol^=http]/b[protocol^=http]/b` : 'b[protocol^=http]/b';
-  const args = [...commonArgs(), '--no-playlist', '-f', fmt, '-g', '--', url];
+  const args = [...commonArgs(), '--no-playlist', '-f', 'b[protocol^=http]/b', ...(H ? ['-S', `res:${H}`] : []), '-g', '--', url];
   return new Promise((resolve, reject) => {
-    execFile(bin, args, { windowsHide: true, env: env(), timeout: 90000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+    const child = execFile(bin, args, { windowsHide: true, env: env(), timeout: 90000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
       const urls = String(stdout).split(/\r?\n/).filter((l) => /^https?:/.test(l));
       if (err || !urls.length) {
         const e = new Error(lastError(String(stderr).split(/\r?\n/)) || 'Could not stream this link');
@@ -392,7 +395,8 @@ async function streamUrl(url, quality) {
       }
       resolve({ url: urls[0], separateAudio: urls.length > 1 });
     });
+    track(child);
   });
 }
 
-module.exports = { info, download, streamUrl, classify, buildDownloadArgs, killTree, state };
+module.exports = { info, download, streamUrl, classify, buildDownloadArgs, killTree, killAll, state };

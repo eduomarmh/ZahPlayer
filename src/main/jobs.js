@@ -26,6 +26,8 @@ class Jobs extends EventEmitter {
     this.jobs = new Map();
     this.store = null;
     this._lastEmit = new Map();
+    this.active = new Set();
+    this.closing = false;
   }
 
   init() {
@@ -53,6 +55,7 @@ class Jobs extends EventEmitter {
   }
 
   emitUpdate(job, force = false) {
+    if (!this.jobs.has(job.id)) return; // removed while it was still running
     const now = Date.now();
     if (!force && now - (this._lastEmit.get(job.id) || 0) < 200) return;
     this._lastEmit.set(job.id, now);
@@ -77,6 +80,7 @@ class Jobs extends EventEmitter {
   limit(lane) { return lane === 'dl' ? Math.max(1, Math.min(6, settings.get().download.concurrency || 2)) : 1; }
 
   pump() {
+    if (this.closing) return;
     for (const lane of ['dl', 'tool']) {
       const running = [...this.jobs.values()].filter((j) => this.lane(j) === lane && j.status === 'running').length;
       let free = this.limit(lane) - running;
@@ -88,6 +92,7 @@ class Jobs extends EventEmitter {
   }
 
   async run(job, attempt = 0) {
+    this.active.add(job.id);
     job.status = 'running';
     job.startedAt = job.startedAt || Date.now();
     job.error = null;
@@ -110,7 +115,7 @@ class Jobs extends EventEmitter {
       job.finishedAt = Date.now();
       this.emit('done', this.view(job));
     } catch (err) {
-      if (err.code === 'RETRY_NO_JS' && attempt < 1) return this.run(job, attempt + 1);
+      if (err.code === 'RETRY_NO_JS' && attempt < 1) return await this.run(job, attempt + 1);
       job.speed = ''; job.eta = null;
       if (err.code === 'CANCELLED') job.status = 'canceled';
       else if (err.code === 'PAUSED') job.status = 'paused';
@@ -121,6 +126,8 @@ class Jobs extends EventEmitter {
       job.finishedAt = Date.now();
     } finally {
       job._kill = null;
+      this.active.delete(job.id);
+      this.emit('idle');
       this.emitUpdate(job, true);
       this.persist();
       this.pump();
@@ -154,22 +161,35 @@ class Jobs extends EventEmitter {
     if (!j) return;
     if (j.status === 'running' && j._kill) j._kill('cancel');
     this.jobs.delete(id);
+    this._lastEmit.delete(id);
     this.emit('removed', id);
     this.persist();
   }
 
   clearFinished() {
     for (const [id, j] of this.jobs) {
-      if (['done', 'error', 'canceled'].includes(j.status)) { this.jobs.delete(id); this.emit('removed', id); }
+      if (['done', 'error', 'canceled'].includes(j.status)) { this.jobs.delete(id); this._lastEmit.delete(id); this.emit('removed', id); }
     }
     this.persist();
   }
 
-  // on quit, so no child processes are left behind
+  // on quit, so no child processes are left behind; tells whether something was still running
   shutdown() {
+    this.closing = true;
     for (const j of this.jobs.values()) if (j.status === 'running' && j._kill) { try { j._kill('pause'); } catch { /* ignore */ } }
     this.store?.flush();
+    return this.active.size > 0;
   }
+
+  settled() {
+    return new Promise((resolve) => {
+      const check = () => { if (!this.active.size) { this.off('idle', check); resolve(); } };
+      this.on('idle', check);
+      check();
+    });
+  }
+
+  flush() { this.store?.flush(); }
 }
 
 module.exports = new Jobs();

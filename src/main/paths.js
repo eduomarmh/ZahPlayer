@@ -20,4 +20,14 @@ function ensureDirs() {
   for (const d of [dirs.bin, dirs.thumbs, dirs.prepared, dirs.subs, dirs.tmp]) fs.mkdirSync(d, { recursive: true });
 }
 
-module.exports = { dirs, ensureDirs };
+// leftovers of downloads nobody resumed for two weeks
+function cleanTmp(maxAge = 14 * 86400000) {
+  try {
+    for (const n of fs.readdirSync(dirs.tmp)) {
+      const p = path.join(dirs.tmp, n);
+      if (Date.now() - fs.statSync(p).mtimeMs > maxAge) fs.rmSync(p, { recursive: true, force: true });
+    }
+  } catch { /* try again next start */ }
+}
+
+module.exports = { dirs, ensureDirs, cleanTmp };

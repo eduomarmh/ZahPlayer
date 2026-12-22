@@ -63,9 +63,11 @@ export async function watchView(root, _route, { player }) {
       rows.length ? h('div', { class: 'panel details' }, h('h3', { style: { marginBottom: '10px' } }, t('watch.details')), ...rows) : null);
   };
 
+  let listEl = null; let listItems = null; let listCur = -1;
+  const makeRow = (item, i, cur) => videoRow(item, i, { current: i === cur, showMore: false, onPlay: (_it, idx) => playIndex(idx) });
+
   const renderQueue = () => {
     const q = state.queue;
-    const it = currentItem();
     const cur = q.index;
     const sw = switchEl({ checked: !!state.settings.player.autoplayNext, onChange: (v) => api('settings:set', { player: { autoplayNext: v } }).then(() => player.updateNavButtons()) });
     const head = h('div', { class: 'q-head' },
@@ -73,12 +75,19 @@ export async function watchView(root, _route, { player }) {
         h('button', { class: `ibtn sm ${q.shuffle ? 'on' : ''}`, title: t('library.shuffle'), 'aria-label': t('library.shuffle'), onclick: () => { setShuffle(!q.shuffle); } }, icon('shuffle', 'sm')),
         h('button', { class: `ibtn sm ${q.loop === 'all' ? 'on' : ''}`, title: t('watch.repeatAll'), 'aria-label': t('watch.repeatAll'), onclick: () => setLoopAll(q.loop !== 'all') }, icon('repeat', 'sm'))),
       h('label', { class: 'row', style: { gap: '10px', marginTop: '10px', cursor: 'pointer', fontSize: '13px' } }, sw, t('player.autoplay')));
-    const list = h('div', { class: 'q-list' }, q.items.map((item, i) => videoRow(item, i, { current: i === cur, showMore: false, onPlay: (_it, idx) => playIndex(idx) })));
-    mount(queue, q.items.length > 1 ? head : null, q.items.length > 1 ? list : null);
+    if (listItems === q.items && queue.firstChild) {
+      // same list: swap the header and the two rows that changed, a long playlist is slow to rebuild
+      queue.firstChild.replaceWith(head);
+      for (const i of new Set([listCur, cur])) listEl.children[i]?.replaceWith(makeRow(q.items[i], i, cur));
+    } else {
+      listEl = h('div', { class: 'q-list' }, q.items.map((item, i) => makeRow(item, i, cur)));
+      mount(queue, q.items.length > 1 ? head : null, q.items.length > 1 ? listEl : null);
+    }
+    const moved = listItems !== q.items || listCur !== cur;
+    listItems = q.items; listCur = cur;
     queue.hidden = q.items.length <= 1;
     layout.classList.toggle('solo', q.items.length <= 1);
-    requestAnimationFrame(() => list.querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
-    void it;
+    if (moved) requestAnimationFrame(() => listEl.querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
   };
 
   const refresh = () => { renderInfo(); renderQueue(); player.updateNavButtons(); };

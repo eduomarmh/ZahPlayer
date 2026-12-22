@@ -46,12 +46,18 @@ export function jobCard(job, { renderReport } = {}) {
   const detail = playlistDetail();
   const el = h('div', { class: 'jc' }, thumbEl, h('div', { class: 'grow col', style: { gap: '6px', minWidth: 0 } }, title, sub, progress, stat, detail.el, body), actions);
 
+  let shownThumb = null;
+  let shownActions = '';
+
   const btn = (ic, label, fn, cls = '') => h('button', { class: `ibtn ${cls}`, title: label, 'aria-label': label, onclick: fn }, icon(ic));
 
   function update(j) {
     el.dataset.status = j.status;
     title.textContent = j.title;
-    mount(thumbEl, j.thumbnail ? h('img', { src: j.thumbnail, alt: '', referrerpolicy: 'no-referrer' }) : icon(TYPE_ICON[j.type] || 'film'));
+    if (shownThumb !== (j.thumbnail || '')) {
+      shownThumb = j.thumbnail || '';
+      mount(thumbEl, shownThumb ? h('img', { src: shownThumb, alt: '', referrerpolicy: 'no-referrer' }) : icon(TYPE_ICON[j.type] || 'film'));
+    }
     const running = j.status === 'running';
     const processing = running && j.phase === 'processing';
     progress.hidden = !(running || j.status === 'paused' || j.status === 'queued');
@@ -80,6 +86,10 @@ export function jobCard(job, { renderReport } = {}) {
     mount(stat, ...s);
 
     detail.render(j.type === 'download' && j.spec?.kind === 'playlist' ? j : null);
+    // buttons are only rebuilt when they change, otherwise a click between two progress ticks gets lost
+    const sig = [j.status, j.output, j.folder].join('|');
+    if (sig === shownActions) return;
+    shownActions = sig;
     mount(body);
     if (j.status === 'done' && renderReport) { const r = renderReport(j); if (r) body.append(r); }
     if (j.status === 'done' && j.type === 'download' && j.report?.partial) {
@@ -120,8 +130,14 @@ export function jobList(container, filter, opts = {}) {
     const jobs = [...state.jobs.values()].filter((j) => filter(j));
     const rank = { running: 0, queued: 1, paused: 2, error: 3, canceled: 4, done: 5 };
     jobs.sort((a, b) => (rank[a.status] - rank[b.status]) || (b.createdAt - a.createdAt));
-    cards.clear();
-    const nodes = jobs.map((j) => { const c = jobCard(j, opts); cards.set(j.id, c); statusSig.set(j.id, j.status); return c.el; });
+    const keep = new Set(jobs.map((j) => j.id));
+    for (const id of cards.keys()) if (!keep.has(id)) { cards.delete(id); statusSig.delete(id); }
+    const nodes = jobs.map((j) => {
+      let c = cards.get(j.id);
+      if (c) c.update(j); else { c = jobCard(j, opts); cards.set(j.id, c); }
+      statusSig.set(j.id, j.status);
+      return c.el;
+    });
     mount(container, ...(nodes.length ? nodes : [empty]));
     opts.onCount?.(jobs.length, jobs);
   };

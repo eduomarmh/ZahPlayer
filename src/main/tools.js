@@ -13,12 +13,22 @@ function uniquePath(dir, base, ext) {
   return p;
 }
 
-function outputFor(spec, suffix, ext) {
+function outputFor(spec, suffix, ext, ctx) {
   const parsed = path.parse(spec.input);
   const dir = spec.outputDir || settings.get().toolsDir || parsed.dir;
   fs.mkdirSync(dir, { recursive: true });
-  return uniquePath(dir, safeName(`${parsed.name} - ${suffix}`), ext);
+  const out = uniquePath(dir, safeName(`${parsed.name} - ${suffix}`), ext);
+  if (ctx) ctx.out = out;
+  return out;
 }
+
+// a cancelled or failed job must not leave half a file behind
+const tidy = (fn) => async (spec, ctx) => {
+  try { return await fn(spec, ctx); } catch (err) {
+    if (ctx.out) { try { fs.rmSync(ctx.out, { force: true }); } catch { /* still locked */ } }
+    throw err;
+  }
+};
 
 async function runStep(args, ctx, { duration, label, scale = [0, 1], onLine } = {}) {
   const [lo, hi] = scale;
@@ -68,7 +78,7 @@ async function repair(spec, ctx) {
   const info = await ff.probe(spec.input).catch(() => null);
   const duration = info?.duration || 0;
   const outExt = ['mp4', 'mkv', 'mov', 'webm'].includes(inExt) ? inExt : 'mkv';
-  const out = outputFor(spec, 'repaired', outExt);
+  const out = outputFor(spec, 'repaired', outExt, ctx);
   const maps = ['-map', '0:v?', '-map', '0:a?'];
   if (outExt === 'mkv') maps.push('-map', '0:s?');
 
@@ -135,12 +145,15 @@ async function compress(spec, ctx) {
   if (!info.hasVideo) throw new Error('This file has no video stream');
   const codec = spec.codec || 'h264';
   const container = codec === 'vp9' ? 'webm' : (spec.container || 'mp4');
-  const out = outputFor(spec, 'compressed', container);
+  const out = outputFor(spec, 'compressed', container, ctx);
   const speed = SPEED[spec.speed || 'balanced'];
   const args = ['-i', spec.input, '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn'];
 
   const vf = [];
-  if (spec.maxHeight && info.video.height > spec.maxHeight) vf.push(`scale=-2:${spec.maxHeight}`);
+  // 720p means the shorter side, so vertical phone videos keep their detail
+  const turned = Math.abs(info.video.rotation || 0) % 180 === 90;
+  const [w, hgt] = turned ? [info.video.height, info.video.width] : [info.video.width, info.video.height];
+  if (spec.maxHeight && Math.min(w, hgt) > spec.maxHeight) vf.push(hgt > w ? `scale=${spec.maxHeight}:-2` : `scale=-2:${spec.maxHeight}`);
   else vf.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
   if (spec.fps && info.video.fps > spec.fps + 0.5) vf.push(`fps=${spec.fps}`);
   args.push('-vf', vf.join(','));
@@ -188,7 +201,7 @@ const AUDIO_TARGETS = {
 async function convert(spec, ctx) {
   const info = await ff.probe(spec.input);
   const target = spec.target;
-  const out = outputFor(spec, 'converted', target);
+  const out = outputFor(spec, 'converted', target, ctx);
   const duration = info.duration;
   const kbps = spec.audioKbps || 192;
   let args;
@@ -227,17 +240,23 @@ async function convert(spec, ctx) {
   return { output: out, report: { before: info.size, after: fs.statSync(out).size } };
 }
 
+const TRIM_AUDIO = { mp3: ['libmp3lame', '192k'], flac: ['flac'], wav: ['pcm_s16le'], ogg: ['libvorbis', '192k'], opus: ['libopus', '160k'], webm: ['libopus', '160k'] };
+
 async function trim(spec, ctx) {
   const info = await ff.probe(spec.input);
   const start = Math.max(0, Number(spec.start) || 0);
   const end = Number(spec.end) > start ? Number(spec.end) : info.duration;
   const inExt = extOf(spec.input);
   const ext = ['mp4', 'mkv', 'mov', 'webm', 'mp3', 'm4a', 'flac', 'wav', 'ogg', 'opus'].includes(inExt) ? inExt : 'mkv';
-  const out = outputFor(spec, 'trimmed', ext);
+  const out = outputFor(spec, 'trimmed', ext, ctx);
+  const [aCodec, aRate] = TRIM_AUDIO[ext] || ['aac', '192k'];
+  const vCodec = ext === 'webm'
+    ? ['-c:v', 'libvpx-vp9', '-crf', '28', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '3']
+    : ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18'];
   const args = spec.mode === 'precise'
-    ? ['-i', spec.input, '-ss', String(start), '-to', String(end), '-map', '0:v?', '-map', '0:a?',
-      ...(info.hasVideo ? ['-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-pix_fmt', 'yuv420p'] : []),
-      ...(ext === 'webm' ? ['-c:a', 'libopus'] : ['-c:a', 'aac', '-b:a', '192k']), out]
+    ? ['-i', spec.input, '-ss', String(start), '-to', String(end),
+      ...(info.hasVideo ? ['-map', '0:v:0', ...vCodec, '-pix_fmt', 'yuv420p'] : []), '-map', '0:a?',
+      '-c:a', aCodec, ...(aRate ? ['-b:a', aRate] : []), out]
     : ['-ss', String(start), '-to', String(end), '-i', spec.input, '-map', '0:v?', '-map', '0:a?', ...(ext === 'mkv' ? ['-map', '0:s?'] : []),
       '-c', 'copy', '-avoid_negative_ts', 'make_zero', out];
   const res = await runStep(args, ctx, { duration: end - start, label: 'trim' });
@@ -245,4 +264,4 @@ async function trim(spec, ctx) {
   return { output: out, report: { start, end } };
 }
 
-module.exports = { analyze, repair, compress, convert, trim, AUDIO_TARGETS };
+module.exports = { analyze, repair: tidy(repair), compress: tidy(compress), convert: tidy(convert), trim: tidy(trim), AUDIO_TARGETS };

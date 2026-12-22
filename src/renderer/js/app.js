@@ -166,8 +166,11 @@ function setupDrop() {
   });
 }
 
-async function refreshLibrary() {
-  try { state.library = await api('lib:scan'); } catch { /* keep previous */ }
+async function refreshLibrary({ onlyIfChanged = false } = {}) {
+  let next;
+  try { next = await api('lib:scan'); } catch { return; /* keep previous */ }
+  if (onlyIfChanged && JSON.stringify(next) === JSON.stringify(state.library)) return;
+  state.library = next;
   renderSidebar(state.route);
   bus.emit('library:refreshed');
 }
@@ -180,7 +183,6 @@ async function applySettings(s, { rerender = false } = {}) {
   if (!prev || prev.language !== s.language || rerender) {
     await setLanguage(s.language, state.locale);
     renderTopbar({ onToggleSidebar: toggleSidebar });
-    if (player) { player.root.remove(); }
     rebuildPlayerChrome();
     route();
   } else if (prev.libraryRoots.join('|') !== s.libraryRoots.join('|')) {
@@ -193,9 +195,10 @@ function rebuildPlayerChrome() {
   // player labels are built once, so recreate it when the language changes
   if (!player) return;
   const item = player.item; const at = player.video.currentTime; const wasPlaying = player.playing;
-  const cb = player.cb;
-  player.stop();
+  const cb = player.cb; const speed = player.userSpeed;
+  player.dispose();
   player = new Player(cb);
+  player.userSpeed = speed;
   initPlayback(player, navigate);
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
@@ -232,19 +235,20 @@ async function boot() {
     else toast({ title: t('tools.done'), text: j.title, kind: 'ok', action: { label: t('common.open'), onClick: () => { location.hash = '#/tools'; } } });
   });
   on('settings:changed', (s) => applySettings(s));
-  on('app:focus', () => { refreshLibrary(); });
+  on('app:focus', () => { refreshLibrary({ onlyIfChanged: true }); });
   on('app:open', (paths) => openPaths(paths));
-  bus.on('library:changed', refreshLibrary);
+  bus.on('library:changed', () => refreshLibrary());
 
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('keyup', onKeyUp, true);
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea, .zp')) e.preventDefault(); });
   setupDrop();
   window.addEventListener('hashchange', route);
-  window.addEventListener('beforeunload', () => player.saveProgress());
   if (!location.hash) location.hash = '#/home';
   route();
-  window.__zah = { state, player, navigate };
+  // files that were double-clicked in Explorer while the app was starting
+  const waiting = await api('app:ready');
+  if (waiting.length) openPaths(waiting);
 }
 
 boot().catch((err) => {

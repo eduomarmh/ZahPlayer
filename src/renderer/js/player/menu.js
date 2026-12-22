@@ -14,6 +14,8 @@ export class PlayerMenu {
     this.cur = 'root';
     this.isOpen = false;
     this.el.addEventListener('click', (e) => e.stopPropagation());
+    this.el.addEventListener('input', () => { this.sliding = true; });
+    this.el.addEventListener('change', () => { this.sliding = false; });
     this.el.addEventListener('dblclick', (e) => e.stopPropagation());
     this.el.addEventListener('contextmenu', (e) => e.stopPropagation());
   }
@@ -32,12 +34,14 @@ export class PlayerMenu {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.sliding = false;
     this.el.classList.remove('on');
     this.p.el.gear.classList.remove('open');
     this.p.scheduleHide();
   }
 
-  refresh() { if (this.isOpen) this.render(); }
+  // rebuilding the menu would yank a slider out from under the mouse
+  refresh() { if (this.isOpen && !this.sliding) this.render(); }
 
   go(panel) { this.cur = panel; this.render(); }
 
@@ -124,7 +128,7 @@ export class PlayerMenu {
     const val = h('span', { class: 'rv' }, `${p.baseSpeed}×`);
     const slider = h('input', { type: 'range', min: '0.25', max: '4', step: '0.05', value: String(p.baseSpeed) });
     slider.addEventListener('input', () => { p.setSpeed(Number(slider.value), { quiet: true }); val.textContent = `${p.baseSpeed}×`; });
-    slider.addEventListener('change', () => this.render());
+    slider.addEventListener('change', () => { this.sliding = false; this.render(); });
     items.push(h('div', { class: 'zp-msl' }, icon('gauge', 'sm'), slider, val));
     return items;
   }

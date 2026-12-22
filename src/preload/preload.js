@@ -8,14 +8,8 @@ contextBridge.exposeInMainWorld('zah', {
   platform: process.platform,
   async invoke(channel, ...args) {
     if (!INVOKE.test(channel)) throw new Error(`Blocked channel: ${channel}`);
-    const res = await ipcRenderer.invoke(channel, ...args);
-    if (!res.ok) {
-      const e = new Error(res.error.message);
-      e.code = res.error.code;
-      e.detail = res.error.detail;
-      throw e;
-    }
-    return res.data;
+    // the bridge strips code and detail from thrown errors, so api.js does the throwing
+    return ipcRenderer.invoke(channel, ...args);
   },
   on(channel, cb) {
     if (!EVENTS.has(channel)) throw new Error(`Blocked event: ${channel}`);

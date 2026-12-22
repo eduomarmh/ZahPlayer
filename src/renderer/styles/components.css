@@ -101,6 +101,7 @@ html[dir="rtl"] .switch input:checked + i::after { transform: translateX(-16px);
 
 /* list rows (playlist page, queue) */
 .vrow { display: grid; grid-template-columns: 28px 190px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 10px; border-radius: var(--r-md); cursor: pointer; }
+.vrow { content-visibility: auto; contain-intrinsic-size: auto 100px; }
 .vrow:hover { background: var(--hover); }
 .vrow.current { background: var(--surface-3); }
 .vrow .idx { text-align: center; color: var(--text-faint); font-size: 13px; font-variant-numeric: tabular-nums; }

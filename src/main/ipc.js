@@ -16,7 +16,7 @@ const { safeName, isMedia } = require('./util');
 
 const mediaUrl = (p) => `zah://app/media?p=${encodeURIComponent(p)}`;
 
-function registerIpc({ getWindow, sendOpen }) {
+function registerIpc({ getWindow, takePending }) {
   const win = () => getWindow();
   const emit = (ch, ...a) => { const w = win(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
 
@@ -67,8 +67,9 @@ function registerIpc({ getWindow, sendOpen }) {
     return file;
   });
   handle('app:version', () => app.getVersion());
+  handle('app:ready', () => takePending());
   handle('app:checkUpdate', async () => {
-    const res = await net.fetch('https://api.github.com/repos/eduomarmh/ZahPlayer/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    const res = await net.fetch('https://api.github.com/repos/eduomarmh/ZahPlayer/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
     if (res.status === 404) return { current: app.getVersion(), latest: null, newer: false };
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     const rel = await res.json();
@@ -94,7 +95,12 @@ function registerIpc({ getWindow, sendOpen }) {
     return c && { ...c, thumb: c.thumb ? mediaUrl(c.thumb) : null };
   });
   handle('lib:createPlaylist', (name, parent) => library.createPlaylist(name, parent ? cleanPath(parent) : parent));
-  handle('lib:rename', (target, name) => library.rename(cleanLibraryPath(target), name));
+  handle('lib:rename', (target, name) => {
+    const before = settings.get();
+    const dest = library.rename(cleanLibraryPath(target), name);
+    if (settings.get() !== before) emit('settings:changed', settings.get());
+    return dest;
+  });
   handle('lib:trash', (paths) => library.trash([].concat(paths).map(cleanLibraryPath)));
   handle('lib:addFiles', (dest, files, move) => library.addFiles(cleanPath(dest), [].concat(files).map(cleanPath), move));
   handle('lib:resolveOpen', (paths) => library.resolveOpen(paths));
@@ -177,8 +183,6 @@ function registerIpc({ getWindow, sendOpen }) {
   });
   handle('deps:latestYtdlp', () => deps.latestYtdlpVersion());
   handle('deps:resetJs', () => { ytdlp.state.noJs = false; });
-
-  void sendOpen;
 }
 
 module.exports = { registerIpc };

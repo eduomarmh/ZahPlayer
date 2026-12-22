@@ -22,7 +22,7 @@ function cardInfo(path) {
 export const invalidateCard = (path) => cardCache.delete(path);
 
 export function thumb(item, { badge = true, play = true } = {}) {
-  const img = h('img', { alt: '', draggable: 'false' });
+  const img = h('img', { alt: '', draggable: 'false', decoding: 'async' });
   const ph = h('div', { class: 'ph' }, icon(item.kind === 'audio' ? 'music' : 'film'));
   const dur = h('span', { class: 'dur', hidden: !(badge && item.duration > 0) }, item.duration > 0 ? fmtTime(item.duration) : '');
   const pr = item.progress;
@@ -36,6 +36,13 @@ export function thumb(item, { badge = true, play = true } = {}) {
   };
   if (item.thumb) { img.onload = () => img.classList.add('ready'); img.src = item.thumb; if (item.duration) dur.hidden = false; } else { pending.set(el, load); io.observe(el); }
   return el;
+}
+
+async function moveToTrash(path) {
+  try { await api('lib:trash', [path]); return true; } catch (e) {
+    toast({ title: t('library.trashFailed'), text: e.message, kind: 'err' });
+    return false;
+  }
 }
 
 export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
@@ -58,7 +65,7 @@ export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
     } },
     { icon: 'trash-2', label: t('common.moveToTrash'), danger: true, onClick: async () => {
       if (!await confirmDialog({ title: t('common.moveToTrash'), text: t('library.trashConfirm', { name: item.name }), confirmLabel: t('common.moveToTrash'), danger: true })) return;
-      await api('lib:trash', [item.path]); onChanged?.();
+      if (await moveToTrash(item.path)) onChanged?.();
     } },
   ];
 }
@@ -98,7 +105,8 @@ export function playlistMenu(pl, { onChanged } = {}) {
     } },
     { icon: 'trash-2', label: t('common.moveToTrash'), danger: true, onClick: async () => {
       if (!await confirmDialog({ title: t('library.deletePlaylist'), text: t('library.deletePlaylistText', { name: pl.name, n: pl.count }), confirmLabel: t('common.moveToTrash'), danger: true })) return;
-      await api('lib:trash', [pl.path]); bus.emit('library:changed'); onChanged?.();
+      if (!await moveToTrash(pl.path)) return;
+      bus.emit('library:changed'); onChanged?.();
     } },
   ];
 }

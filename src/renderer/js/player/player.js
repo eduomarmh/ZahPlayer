@@ -21,8 +21,8 @@ export class Player {
     this.activeSub = null;
     this.chapters = [];
     this.chapOpen = false; this.chapActive = -1;
-    this.speed = 1;
-    this.baseSpeed = 1;
+    this.userSpeed = null; // picked in the player, wins over the default from settings
+    this.speed = this.baseSpeed = cfg().defaultSpeed || 1;
     this.holdActive = false;
     this.loop = false;
     this.ab = { a: null, b: null };
@@ -39,13 +39,27 @@ export class Player {
     this.saveTimer = null;
     this.statsTimer = null;
     this.endTimer = null;
+    this.life = new AbortController();
     this.ccPref = LS.get('zah.cc', null); // null = off
     this.build();
     this.bind();
     this.menu = new PlayerMenu(this);
     this.applyVolume();
     this.updateSubStyle();
-    new ResizeObserver(() => { this.updateSubStyle(); this.layoutPreview(); }).observe(this.root);
+    this.ro = new ResizeObserver(() => { this.updateSubStyle(); this.layoutPreview(); });
+    this.ro.observe(this.root);
+  }
+
+  // the player is rebuilt when the language changes, the old one has to let go of everything
+  dispose() {
+    this.stop();
+    this.life.abort();
+    this.offPrepare?.();
+    this.ro.disconnect();
+    clearTimeout(this.sleepTimer);
+    clearInterval(this.statsTimer);
+    clearTimeout(this.hideTimer);
+    this.root.remove();
   }
 
   build() {
@@ -102,7 +116,7 @@ export class Player {
     el.gear = h('button', { class: 'zp-b', type: 'button', tabindex: '-1', title: t('player.settings'), 'aria-label': t('player.settings'), onclick: (e) => { e.stopPropagation(); this.menu.toggle(); } }, icon('settings', 'gear'));
     el.speedBadge = h('span', { class: 'zp-badge', hidden: true });
     el.gear.append(el.speedBadge);
-    el.miniBtn = b('rectangle-horizontal', t('player.miniplayer') + ' (I)', '', { onclick: () => this.perform('miniplayer') });
+    el.miniBtn = b('square-arrow-down-right', t('player.miniplayer') + ' (I)', '', { onclick: () => this.perform('miniplayer') });
     el.pip = b('picture-in-picture-2', t('player.pip'), '', { onclick: () => this.perform('pip') });
     el.theaterBtn = b('rectangle-horizontal', t('player.theater') + ' (T)', '', { onclick: () => this.perform('theater') });
     el.fsBtn = b('maximize', t('player.fullscreen') + ' (F)', '', { onclick: () => this.perform('fullscreen') });
@@ -163,9 +177,10 @@ export class Player {
     const v = this.video;
     const r = this.root;
     const update = throttleRaf(() => this.updateTime());
+    const { signal } = this.life;
 
     v.addEventListener('play', () => { this.setState('playing'); this.hideEnd(); this.startLoops(); });
-    v.addEventListener('pause', () => { if (!v.ended) this.setState('paused'); this.showControls(); this.saveProgress(); });
+    v.addEventListener('pause', () => { if (!v.ended) this.setState('paused'); this.stopLoops(); this.showControls(); this.saveProgress(); });
     v.addEventListener('playing', () => { this.setLoading(false); });
     v.addEventListener('waiting', () => this.setLoading(true));
     v.addEventListener('canplay', () => this.setLoading(false));
@@ -190,8 +205,9 @@ export class Player {
       downT = Date.now();
     });
     const endHold = () => { clearTimeout(holdTimer); if (holdFired) { this.endHold(); setTimeout(() => { holdFired = false; }, 0); } };
-    window.addEventListener('pointerup', endHold);
-    window.addEventListener('blur', () => { endHold(); this.spaceUp(true); });
+    window.addEventListener('pointerup', endHold, { signal });
+    window.addEventListener('pointercancel', endHold, { signal });
+    window.addEventListener('blur', () => { endHold(); this.spaceUp(true); }, { signal });
     r.addEventListener('click', (e) => {
       if (this.mini) return;
       if (holdFired) { e.stopPropagation(); return; }
@@ -220,16 +236,16 @@ export class Player {
     document.addEventListener('fullscreenchange', () => {
       const f = document.fullscreenElement === this.root;
       if (f !== this.fs) { this.fs = f; this.refreshMode(); this.cb.onModeChange?.(); }
-    });
+    }, { signal });
 
     this.bindProgress();
     this.bindVolume();
 
-    on('prepare:progress', (p) => {
-      if (!this.item || p.file !== this.item.path) return;
+    this.offPrepare = on('prepare:progress', (p) => {
+      if (!this.item || !this.preparing || p.file !== this.item.path) return;
       this.showCover({ busy: true, title: t('player.converting'), text: `${Math.round((p.fraction || 0) * 100)}%${p.speed ? ` · ${p.speed.toFixed(1)}×` : ''}`, fraction: p.fraction || 0, acts: [{ label: t('common.cancel'), onClick: () => this.cancelPrepare() }] });
     });
-    window.addEventListener('beforeunload', () => this.saveProgress());
+    window.addEventListener('beforeunload', () => this.saveProgress(), { signal });
   }
 
   bindProgress() {
@@ -239,7 +255,8 @@ export class Player {
       return clamp((e.clientX - r.left) / r.width, 0, 1) * (this.video.duration || 0);
     };
     p.addEventListener('pointermove', (e) => { this.hoverT = timeAt(e); this.updateHover(e); if (this.scrubbing) this.scrubTo(this.hoverT); });
-    p.addEventListener('pointerleave', () => { if (!this.scrubbing) { this.hoverT = null; this.paintHover(); } });
+    p.addEventListener('pointerleave', () => { if (!this.scrubbing) { this.hoverT = null; this.paintHover(); } clearTimeout(this.pvTimer); this.pvTimer = setTimeout(() => this.releasePreview(), 15000); });
+    p.addEventListener('pointerenter', () => clearTimeout(this.pvTimer));
     p.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !this.video.duration) return;
       p.setPointerCapture(e.pointerId);
@@ -280,14 +297,16 @@ export class Player {
   async open(item, { autoplay = true, startAt = null, minLevel = 0, keepAudioTrack = false } = {}) {
     const id = ++this.openId;
     this.saveProgress();
+    this.cancelPrepare();
+    this.endHold();
+    this.releasePreview();
+    clearTimeout(this.checkTimer);
     this.hideEnd(); this.closeCtx(); this.menu.close(); this.toggleChapters(false);
     clearTimeout(this.endTimer);
     this.item = item;
     if (!keepAudioTrack) this.audioTrack = 0;
     this.level = 0; this.info = null; this.subs = []; this.activeSub = null; this.chapters = [];
     this.ab = { a: null, b: null }; this.paintAb();
-    this.sleepEnd = false;
-    this.pvReady = false;
     this.root.dataset.kind = item.kind === 'audio' ? 'audio' : 'video';
     this.el.title.textContent = item.name || '';
     this.el.miniTitle.textContent = item.name || '';
@@ -305,7 +324,9 @@ export class Player {
     let url = item.url;
     try {
       if (item.path) {
+        this.preparing = item.path;
         const res = await api('play:prepare', item.path, minLevel, this.audioTrack);
+        if (id === this.openId) this.preparing = null;
         if (id !== this.openId) return;
         this.level = res.level;
         this.info = res.info;
@@ -318,6 +339,7 @@ export class Player {
       }
     } catch (err) {
       if (id !== this.openId) return;
+      this.preparing = null;
       this.setLoading(false);
       if (err.code === 'CANCELLED') { this.showError(t('player.convertCancelled'), '', [{ label: t('player.tryAgain'), onClick: () => this.open(item, { autoplay, startAt, minLevel: 2 }) }]); return; }
       if (err.code === 'ENGINE_MISSING') { this.showError(t('player.needFfmpeg'), t('player.needFfmpegText'), [{ label: t('engines.install'), primary: true, onClick: () => this.cb.onInstallEngine?.() }]); return; }
@@ -326,21 +348,41 @@ export class Player {
     }
     this.updateSubUi();
     this.buildSegments();
-    this.speed = this.baseSpeed = this.speed || cfg().defaultSpeed || 1;
+    this.speed = this.baseSpeed = this.userSpeed ?? (cfg().defaultSpeed || 1);
     this.video.src = url;
+    // load() resets playbackRate to defaultPlaybackRate
+    this.video.defaultPlaybackRate = this.speed;
     this.video.playbackRate = this.speed;
     this.video.loop = this.loop;
     this.video.load();
     const resume = startAt ?? (cfg().rememberPosition && item.path ? await this.resumePoint(item) : 0);
     if (id !== this.openId) return;
     const go = () => {
+      if (id !== this.openId) return;
+      // a codec this PC can't decode doesn't raise an error, the picture is just missing
+      if (this.info?.hasVideo && !this.video.videoWidth && item.path && this.level < 2 && cfg().transcodeUnsupported) { this.open(item, { autoplay, startAt: resume, minLevel: 2, keepAudioTrack: true }); return; }
+      if (this.level === 0 && item.path && this.info?.hasAudio) this.watchAudio(id, item);
       if (resume > 1 && Number.isFinite(this.video.duration) && resume < this.video.duration - 3) this.video.currentTime = resume;
       if (autoplay) this.video.play().catch(() => {});
       this.autoPickSubtitle();
     };
     if (this.video.readyState >= 1) go(); else this.video.addEventListener('loadedmetadata', go, { once: true });
-    this.pvReady = false;
     this.updateNavButtons();
+  }
+
+  // same story for sound: if it has been playing and nothing was decoded, convert the audio track
+  watchAudio(id, item) {
+    const v = this.video;
+    let from = null;
+    const check = () => {
+      if (id !== this.openId || v.webkitAudioDecodedByteCount > 0) return;
+      if (!v.paused && !v.seeking && v.readyState >= 3) {
+        from ??= v.currentTime;
+        if (v.currentTime - from > 1 && cfg().transcodeUnsupported) { this.open(item, { startAt: from, minLevel: 1, keepAudioTrack: true }); return; }
+      }
+      this.checkTimer = setTimeout(check, 400);
+    };
+    this.checkTimer = setTimeout(check, 400);
   }
 
   async resumePoint(item) {
@@ -386,11 +428,16 @@ export class Player {
     this.showError(t('player.cannotPlay'), code === 4 ? t('player.unsupported') : (this.video.error?.message || ''), this.errorActions(item));
   }
 
-  cancelPrepare() { if (this.item?.path) api('play:cancel', this.item.path); }
+  cancelPrepare() { if (this.preparing) { api('play:cancel', this.preparing).catch(() => {}); this.preparing = null; } }
 
   stop() {
     this.openId++;
     this.saveProgress();
+    this.cancelPrepare();
+    this.endHold();
+    this.stopLoops();
+    this.releasePreview();
+    clearTimeout(this.checkTimer);
     this.video.pause();
     this.video.removeAttribute('src');
     this.video.load();
@@ -513,23 +560,25 @@ export class Player {
     for (const s of this.segs || []) {
       const len = s.c.end - s.c.start;
       const f = len > 0 ? clamp((time - s.c.start) / len, 0, 1) : 0;
-      s[kind].style.width = `${f * 100}%`;
+      const w = `${(f * 100).toFixed(3)}%`;
+      const k = `_${kind}`;
+      if (s[k] !== w) { s[k] = w; s[kind].style.width = w; }
     }
   }
 
   updateTime() {
     const dur = this.duration;
     const t0 = this.scrubbing && this.hoverT !== null ? this.hoverT : this.video.currentTime || 0;
-    this.el.cur.textContent = fmtTime(t0);
-    this.el.tot.textContent = fmtTime(dur);
+    const cur = fmtTime(t0); const tot = fmtTime(dur);
+    if (this.el.cur.textContent !== cur) { this.el.cur.textContent = cur; this.el.progress.setAttribute('aria-valuenow', String(Math.floor(t0))); }
+    if (this.el.tot.textContent !== tot) this.el.tot.textContent = tot;
     this.paintSegs('played', t0);
     this.el.knob.style.left = `${dur ? (t0 / dur) * 100 : 0}%`;
     this.el.miniProg.style.width = `${dur ? (t0 / dur) * 100 : 0}%`;
     if (this.holdActive) { const pc = `${dur ? (t0 / dur) * 100 : 0}%`; this.el.holdLine.style.width = pc; this.el.holdPill.style.left = pc; }
-    this.el.progress.setAttribute('aria-valuenow', String(Math.floor(t0)));
     const ch = this.chapters.length > 1 ? this.chapters.find((c) => t0 >= c.start && t0 < c.end) : null;
     this.el.chapterBtn.hidden = !ch;
-    if (ch) this.el.chapterTxt.textContent = ch.title || '';
+    if (ch && this.el.chapterTxt.textContent !== (ch.title || '')) this.el.chapterTxt.textContent = ch.title || '';
     if (this.chapOpen) this.markChapter(t0);
     if (this.ab.b !== null && this.ab.a !== null && t0 >= this.ab.b) this.video.currentTime = this.ab.a;
   }
@@ -589,29 +638,41 @@ export class Player {
       });
     }
     const src = this.video.currentSrc || this.video.src;
-    if (this.pv.src !== src) { this.pv.src = src; this.el.preview.classList.remove('has-img'); }
+    if (this.pv.src !== src) { this.pvBusy = false; this.pvQueued = null; this.pv.src = src; this.el.preview.classList.remove('has-img'); }
     if (this.pvBusy) { this.pvQueued = time; return; }
     if (this.pv.readyState < 1) { this.pvQueued = time; this.pv.addEventListener('loadedmetadata', () => { const q = this.pvQueued; this.pvQueued = null; if (q !== null) this.requestPreview(q); }, { once: true }); return; }
     this.pvBusy = true;
     this.pv.currentTime = time;
   }
 
+  // the preview is a second decoder, no reason to keep it around when nobody is hovering
+  releasePreview() {
+    clearTimeout(this.pvTimer);
+    this.pvBusy = false; this.pvQueued = null;
+    this.el.preview.classList.remove('has-img');
+    if (this.pv?.getAttribute('src')) { this.pv.removeAttribute('src'); this.pv.load(); }
+  }
+
+  stopLoops() { clearInterval(this.saveTimer); clearInterval(this.tickTimer); }
+
   startLoops() {
-    clearInterval(this.saveTimer);
+    this.stopLoops();
     this.saveTimer = setInterval(() => this.saveProgress(), 5000);
-    const tick = () => {
-      if (!this.playing) return;
-      if (!this.scrubbing) this.updateTime();
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    // timeupdate alone (4 per second) looks jumpy on the seek bar, but it is plenty while the bar is hidden
+    this.tickTimer = setInterval(() => {
+      if (this.scrubbing || !this.playing) return;
+      if (this.root.dataset.controls === '1' || this.holdActive || this.ab.b !== null) this.updateTime();
+    }, 80);
   }
 
   saveProgress() {
     const it = this.item;
     if (!it?.path || !this.video.duration || !Number.isFinite(this.video.duration)) return;
     if (this.video.currentTime < 1 && !this.video.ended) return;
-    api('progress:set', it.path, this.video.ended ? this.video.duration : this.video.currentTime, this.video.duration).catch(() => {});
+    const dur = this.video.duration;
+    const pos = this.video.ended ? dur : this.video.currentTime;
+    it.progress = { pos, dur, watched: pos / dur > 0.92 };
+    api('progress:set', it.path, pos, dur).catch(() => {});
   }
 
   showControls() {
@@ -709,8 +770,10 @@ export class Player {
 
   setSpeed(s, { quiet = false } = {}) {
     s = clamp(Math.round(s * 100) / 100, 0.1, 4);
+    this.userSpeed = s;
     this.baseSpeed = s;
     this.speed = s;
+    this.video.defaultPlaybackRate = s;
     this.video.playbackRate = s;
     if (!quiet) this.hud(`${t('player.speed')} ${s}×`);
   }
@@ -719,7 +782,7 @@ export class Player {
     const r = this.video.playbackRate;
     this.speed = r;
     this.el.speedBadge.hidden = r === 1;
-    this.el.speedBadge.textContent = `${r}×`.replace('.', '.');
+    this.el.speedBadge.textContent = `${r}×`;
     this.menu.refresh();
   }
 
@@ -951,7 +1014,7 @@ export class Player {
     this.setState('paused');
     this.saveProgress();
     this.showControls();
-    if (this.sleepEnd) { this.sleepEnd = false; this.hud(t('player.sleepDone')); return; }
+    if (this.sleepEnd) { this.sleepEnd = false; this.sleepMinutes = 0; this.hud(t('player.sleepDone')); return; }
     const hasNext = this.cb.hasNext?.();
     const nextItem = this.cb.peekNext?.();
     clear(this.el.endActs);

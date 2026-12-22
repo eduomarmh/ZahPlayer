@@ -39,7 +39,7 @@ function mediaIn(dir) {
   return out.sort((a, b) => naturalCompare(a.name, b.name));
 }
 
-function scan() {
+function collect() {
   const roots = settings.get().libraryRoots;
   const playlists = [];
   const seen = new Set();
@@ -56,7 +56,7 @@ function scan() {
       playlists.push({
         id: dir, path: dir, name: path.basename(dir) || dir, root: rootDir, isRoot, count: files.length,
         size: meta.size, mtime: meta.mtime || safeMtime(dir), duration: meta.duration,
-        covers: files.slice(0, 4).map((f) => f.path),
+        covers: files.slice(0, 4).map((f) => f.path), files,
       });
     }
     if (depth < 4) for (const d of subdirs) visit(path.join(dir, d.name), rootDir, depth + 1);
@@ -71,6 +71,11 @@ function scan() {
   for (const p of playlists) names.set(p.name, (names.get(p.name) || 0) + 1);
   for (const p of playlists) if (names.get(p.name) > 1) p.name = `${p.name} (${path.basename(path.dirname(p.path))})`;
   return { roots, playlists };
+}
+
+function scan() {
+  const { roots, playlists } = collect();
+  return { roots, playlists: playlists.map(({ files, ...p }) => p) };
 }
 
 function safeMtime(p) { try { return fs.statSync(p).mtimeMs; } catch { return 0; } }
@@ -99,9 +104,8 @@ function search(q, limit = 200) {
   const needle = String(q || '').toLowerCase().trim();
   if (!needle) return [];
   const out = [];
-  const { playlists } = scan();
-  for (const p of playlists) {
-    for (const f of mediaIn(p.path)) {
+  for (const p of collect().playlists) {
+    for (const f of p.files) {
       if (f.name.toLowerCase().includes(needle) || p.name.toLowerCase().includes(needle)) {
         const m = metaFor(f);
         const pr = progressStore.get(f.path);
@@ -116,8 +120,7 @@ function search(q, limit = 200) {
 // every file in every library root, newest first (Home)
 function recent(limit = 60) {
   const all = [];
-  const { playlists } = scan();
-  for (const p of playlists) for (const f of mediaIn(p.path)) all.push({ ...f, playlist: p.name, playlistPath: p.path });
+  for (const p of collect().playlists) for (const f of p.files) all.push({ ...f, playlist: p.name, playlistPath: p.path });
   all.sort((a, b) => b.mtime - a.mtime);
   return all.slice(0, limit).map((f) => {
     const m = metaFor(f);
@@ -206,6 +209,15 @@ function createPlaylist(name, parent) {
   return p;
 }
 
+// progress is stored per file path, so it has to follow a folder that moves
+function moveKeys(store, from, to) {
+  for (const k of Object.keys(store.data)) {
+    if (!k.startsWith(from + path.sep)) continue;
+    if (to) store.set(to + k.slice(from.length), store.data[k]);
+    store.delete(k);
+  }
+}
+
 function rename(target, newName) {
   const st = fs.statSync(target);
   const dir = path.dirname(target);
@@ -213,6 +225,15 @@ function rename(target, newName) {
     const dest = path.join(dir, safeName(newName));
     if (dest !== target && fs.existsSync(dest)) throw new Error('EXISTS');
     fs.renameSync(target, dest);
+    moveKeys(progressStore, target, dest);
+    moveKeys(metaStore, target, dest);
+    const s = settings.get();
+    const follow = (p) => (p === target || p.startsWith(target + path.sep) ? dest + p.slice(target.length) : p);
+    const roots = s.libraryRoots.map(follow);
+    const patch = {};
+    if (roots.join('|') !== s.libraryRoots.join('|')) patch.libraryRoots = roots;
+    if (follow(s.downloadDir) !== s.downloadDir) patch.downloadDir = follow(s.downloadDir);
+    if (Object.keys(patch).length) settings.set(patch);
     return dest;
   }
   const ext = path.extname(target);
@@ -233,24 +254,34 @@ function rename(target, newName) {
 
 async function trash(paths) {
   for (const p of paths) {
-    try { await shell.trashItem(p); progressStore.delete(p); } catch { /* may be in use */ }
+    try {
+      await shell.trashItem(p);
+      if (fs.existsSync(p)) throw new Error('The file is still there');
+    } catch (err) {
+      const e = new Error(err.message);
+      e.code = 'TRASH_FAILED';
+      throw e;
+    }
+    progressStore.delete(p);
+    moveKeys(progressStore, p, null);
   }
 }
 
-function addFiles(dest, files, move = false) {
+async function addFiles(dest, files, move = false) {
   const added = [];
   fs.mkdirSync(dest, { recursive: true });
   for (const f of files) {
     if (!isMedia(f)) continue;
     const ext = path.extname(f);
     const target = uniquePath(dest, path.basename(f, ext), ext);
-    if (move) { try { fs.renameSync(f, target); } catch { fs.copyFileSync(f, target); fs.rmSync(f, { force: true }); } } else fs.copyFileSync(f, target);
+    // async copy: these can be several GB and the window must stay responsive
+    if (move) { try { fs.renameSync(f, target); } catch { await fs.promises.copyFile(f, target); fs.rmSync(f, { force: true }); } } else await fs.promises.copyFile(f, target);
     added.push(target);
   }
   return added;
 }
 
-/** Turn dropped / opened paths into a play queue. */
+// turn dropped or opened paths into a play queue
 function resolveOpen(paths) {
   const queue = [];
   let title = '';

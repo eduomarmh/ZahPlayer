@@ -116,6 +116,8 @@ T = {
 "library.shuffle": ("Shuffle", "عشوائي"),
 "library.sortBy": ("Sort by", "ترتيب حسب"),
 "library.addFiles": ("Add files", "إضافة ملفات"),
+"library.trashFailed": ("Couldn't move it to the Recycle Bin. It may be open in another program.", "تعذر النقل إلى سلة المحذوفات. قد يكون الملف مفتوحا في برنامج آخر."),
+"library.copying": ("Copying files…", "جار نسخ الملفات…"),
 "library.filesAdded": ("{n} files added", "تمت إضافة {n} ملف"),
 "library.filesAdded.one": ("1 file added", "تمت إضافة ملف واحد"),
 "library.emptyPlaylist": ("This playlist is empty", "هذه القائمة فارغة"),

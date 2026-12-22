@@ -4,10 +4,12 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
 
-const { ensureDirs } = require('./paths');
+const { ensureDirs, cleanTmp } = require('./paths');
 const settings = require('./settings');
 const library = require('./library');
 const jobs = require('./jobs');
+const ff = require('./ffmpeg');
+const ytdlp = require('./ytdlp');
 const { registerIpc } = require('./ipc');
 const { mimeOf, isMedia, isSub, extOf, IMAGE_EXT } = require('./util');
 const { dirs } = require('./paths');
@@ -31,11 +33,13 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
+const send = (ch, ...a) => { if (win && !win.isDestroyed()) win.webContents.send(ch, ...a); };
+
 const argsToPaths = (argv) => argv.filter((a) => a && !a.startsWith('-') && fs.existsSync(a));
 
 function sendOpen(paths) {
   if (!paths.length) return;
-  if (win && rendererReady) win.webContents.send('app:open', paths);
+  if (win && rendererReady) send('app:open', paths);
   else pendingOpen.push(...paths);
 }
 
@@ -109,7 +113,7 @@ function createWindow() {
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: bg, symbolColor: '#e8e8ec', height: 48 } }),
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
-      contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false,
+      contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false,
       autoplayPolicy: 'no-user-gesture-required',
     },
   });
@@ -120,38 +124,46 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('zah://app/')) e.preventDefault(); });
-  win.webContents.on('did-finish-load', () => { rendererReady = true; if (pendingOpen.length) { win.webContents.send('app:open', pendingOpen); pendingOpen = []; } });
-  win.on('focus', () => win.webContents.send('app:focus'));
-  win.on('enter-full-screen', () => win.webContents.send('app:fullscreen', true));
-  win.on('leave-full-screen', () => win.webContents.send('app:fullscreen', false));
+  win.webContents.on('did-start-loading', () => { rendererReady = false; });
+  win.on('focus', () => send('app:focus'));
+  win.on('enter-full-screen', () => send('app:fullscreen', true));
+  win.on('leave-full-screen', () => send('app:fullscreen', false));
+  win.on('closed', () => { win = null; rendererReady = false; });
   if (isDev && process.env.ZAH_DEVTOOLS) win.webContents.openDevTools({ mode: 'detach' });
   return win;
 }
 
 function wireJobs() {
   jobs.on('update', (j) => {
-    win?.webContents.send('jobs:update', j);
+    send('jobs:update', j);
     const running = jobs.list().filter((x) => x.status === 'running');
     if (win && !win.isDestroyed()) win.setProgressBar(running.length ? running.reduce((a, x) => a + (x.progress || 0), 0) / running.length : -1);
   });
-  jobs.on('removed', (id) => win?.webContents.send('jobs:removed', id));
+  jobs.on('removed', (id) => send('jobs:removed', id));
   jobs.on('done', (j) => {
-    win?.webContents.send('jobs:done', j);
+    send('jobs:done', j);
     if (win && !win.isFocused() && Notification.isSupported()) {
       const ar = (settings.get().language === 'ar') || (settings.get().language === 'auto' && app.getLocale().startsWith('ar'));
-      new Notification({ title: j.title || 'ZahPlayer', body: ar ? 'اكتملت العملية' : 'Finished', silent: false }).on('click', () => win.show()).show();
+      new Notification({ title: j.title || 'ZahPlayer', body: ar ? 'اكتملت العملية' : 'Finished', silent: false }).on('click', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } }).show();
     }
   });
 }
 
+if (process.platform === 'win32') app.setAppUserModelId('app.zahplayer.desktop');
+
 if (app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     ensureDirs();
+    cleanTmp();
     settings.init();
     library.init();
     jobs.init();
     registerProtocol();
-    registerIpc({ getWindow: () => win, sendOpen });
+    registerIpc({
+      getWindow: () => win,
+      // the UI asks for these once it is able to open files
+      takePending: () => { rendererReady = true; const p = pendingOpen; pendingOpen = []; return p; },
+    });
     // deny everything except fullscreen for our own pages
     const ours = (u) => String(u || '').startsWith('zah://app/');
     session.defaultSession.setPermissionRequestHandler((_wc, perm, cb, details) => cb(perm === 'fullscreen' && ours(details?.requestingUrl)));
@@ -164,7 +176,20 @@ if (app.requestSingleInstanceLock()) {
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
 
-  app.on('before-quit', () => { jobs.shutdown(); settings.flush(); library.flush(); });
+  let quitting = false;
+  app.on('before-quit', (e) => {
+    settings.flush();
+    library.flush();
+    if (quitting) return;
+    quitting = true;
+    const busy = jobs.shutdown();
+    ff.killAll();
+    ytdlp.killAll();
+    if (!busy) return;
+    // give the killed processes a moment to let go of their files so half-written output can be removed
+    e.preventDefault();
+    Promise.race([jobs.settled(), new Promise((r) => setTimeout(r, 2500))]).then(() => { jobs.flush(); app.quit(); });
+  });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }
 

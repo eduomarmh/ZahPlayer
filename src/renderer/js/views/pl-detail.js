@@ -1,7 +1,6 @@
 import { h, icon, mount, fmtBytes, fmtTime } from '../util.js';
 import { t } from '../i18n.js';
 
-const ORDER = { downloading: 0, processing: 1, preparing: 2, retrying: 3, queued: 4, failed: 5, done: 6 };
 const STATUS_ICON = { done: 'circle-check', failed: 'circle-x', downloading: 'arrow-down-to-line', processing: 'loader-circle', preparing: 'loader-circle', retrying: 'rotate-cw', queued: 'clock' };
 
 // per-video breakdown of a playlist download
@@ -11,7 +10,10 @@ export function playlistDetail() {
   const rows = new Map();
   const summary = h('div', { class: 'pd-summary' });
   const map = h('div', { class: 'pd-map' });
-  const list = h('div', { class: 'pd-list', hidden: true });
+  const tabs = h('div', { class: 'pd-tabs' }, ['all', 'active', 'done', 'failed'].map((k) => h('button', { type: 'button', 'data-k': k, onclick: () => { filter = k; render(last); } }, t(`pd.f.${k}`))));
+  const rowsEl = h('div', { class: 'pd-rows' });
+  const list = h('div', { class: 'pd-list', hidden: true }, tabs, rowsEl);
+  let shown = null;
   const toggle = h('button', { class: 'btn sm ghost pd-toggle', type: 'button' });
   const el = h('div', { class: 'pd', hidden: true }, summary, map, toggle, list);
   let last = null;
@@ -40,7 +42,7 @@ export function playlistDetail() {
     r.prog.hidden = !active;
     r.prog.classList.toggle('ind', it.status === 'processing');
     r.bar.style.width = `${Math.round((it.pct || 0) * 100)}%`;
-    mount(r.ic, icon(STATUS_ICON[it.status] || 'clock', 'sm'));
+    if (r.status !== it.status) { r.status = it.status; mount(r.ic, icon(STATUS_ICON[it.status] || 'clock', 'sm')); }
     r.stat.textContent = it.status === 'downloading' ? `${Math.round((it.pct || 0) * 100)}%${it.speed ? ` · ${it.speed}` : ''}` : label(it.status);
   }
 
@@ -74,9 +76,12 @@ export function playlistDetail() {
       updateRow(r, it);
       nodes.push(r.row);
     }
-    const tabs = h('div', { class: 'pd-tabs' }, ['all', 'active', 'done', 'failed'].map((k) => h('button', { type: 'button', class: filter === k ? 'on' : '', onclick: () => { filter = k; render(last); } }, t(`pd.f.${k}`))));
-    mount(list, tabs, h('div', { class: 'pd-rows' }, nodes.length ? nodes : [h('div', { class: 'faint', style: { padding: '10px' } }, t('pd.none'))]));
+    for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === filter);
+    // leave the rows in place while the set is the same, so the list keeps its scroll position
+    const key = `${filter}:${wanted.map((it) => it.index).join(',')}`;
+    if (key === shown) return;
+    shown = key;
+    mount(rowsEl, nodes.length ? nodes : h('div', { class: 'faint', style: { padding: '10px' } }, t('pd.none')));
   }
-  void ORDER;
   return { el, render };
 }

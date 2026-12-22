@@ -109,6 +109,8 @@
  "library.shuffle": "Shuffle",
  "library.sortBy": "Sort by",
  "library.addFiles": "Add files",
+ "library.trashFailed": "Couldn't move it to the Recycle Bin. It may be open in another program.",
+ "library.copying": "Copying files…",
  "library.filesAdded": "{n} files added",
  "library.filesAdded.one": "1 file added",
  "library.emptyPlaylist": "This playlist is empty",
