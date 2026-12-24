@@ -203,6 +203,17 @@ function rebuildPlayerChrome() {
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
 
+// state of the buttons under the taskbar preview
+let lastTransport = '';
+function sendTransport(s) {
+  const plain = (k) => t(k).replace(/\s*\(.*\)$/, '');
+  const msg = { ...s, labels: { prev: plain('player.prev'), next: plain('player.next'), play: plain('player.play'), pause: plain('player.pause') } };
+  const key = JSON.stringify(msg);
+  if (key === lastTransport) return;
+  lastTransport = key;
+  api('app:transport', msg).catch(() => {});
+}
+
 async function boot() {
   const data = await api('settings:get');
   Object.assign(state, { settings: data.settings, defaults: data.defaults, platform: data.platform, version: data.version, locale: data.locale, paths: data.paths });
@@ -219,6 +230,7 @@ async function boot() {
     onInstallEngine: () => navigate('#/settings/engines'),
     onRepair: (item) => navigate(`#/tools/repair?file=${encodeURIComponent(item.path)}`),
     onEnded: () => bus.emit('queue:changed'),
+    onTransport: sendTransport,
   });
   initPlayback(player, navigate);
   initMiniDrag();
@@ -237,6 +249,10 @@ async function boot() {
   on('settings:changed', (s) => applySettings(s));
   on('app:focus', () => { refreshLibrary({ onlyIfChanged: true }); });
   on('app:open', (paths) => openPaths(paths));
+  on('app:transport', (a) => {
+    if (!player.item) return;
+    if (a === 'next') next(); else if (a === 'prev') prev(); else player.togglePlay();
+  });
   bus.on('library:changed', () => refreshLibrary());
 
   document.addEventListener('keydown', onKeyDown, true);

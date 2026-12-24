@@ -320,6 +320,7 @@ export class Player {
     this.updateTime();
     this.updateNavButtons();
     this.loadCover();
+    this.publishMedia(item);
 
     let url = item.url;
     try {
@@ -442,6 +443,7 @@ export class Player {
     this.video.removeAttribute('src');
     this.video.load();
     this.item = null;
+    this.clearMedia();
     this.setState('paused');
     clearTimeout(this.endTimer);
   }
@@ -449,6 +451,7 @@ export class Player {
   setState(s) {
     this.root.dataset.state = s;
     const playing = s === 'playing';
+    this.reportTransport();
     const swap = (btn, name) => { const svg = icon(name, 'fill'); btn.replaceChild(svg, btn.querySelector('svg')); };
     if (this._playIcon !== playing) {
       this._playIcon = playing;
@@ -525,7 +528,57 @@ export class Player {
     if (v) { this.menu.close(); this.closeCtx(); this.toggleChapters(false); }
   }
 
+  // name, picture and buttons for the media card in Windows quick settings and on the lock screen
+  async publishMedia(item) {
+    const ms = navigator.mediaSession;
+    const folder = item.path ? item.path.split(/[\\/]/).at(-2) : '';
+    const info = { title: item.name || 'ZahPlayer', artist: folder || 'ZahPlayer' };
+    ms.metadata = new MediaMetadata(info);
+    try {
+      let src = /^https?:/.test(item.thumbnail || '') ? item.thumbnail : null;
+      if (item.path) {
+        const c = await api('lib:card', item.path);
+        if (!c?.thumb) return;
+        // Chromium ignores artwork on custom schemes like zah://, so hand it over as a data URL
+        const blob = await (await fetch(c.thumb)).blob();
+        src = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+          r.readAsDataURL(blob);
+        });
+      }
+      if (src && this.item === item) ms.metadata = new MediaMetadata({ ...info, artwork: [{ src }] });
+    } catch { /* the title alone is fine */ }
+  }
+
+  clearMedia() {
+    const ms = navigator.mediaSession;
+    ms.metadata = null;
+    for (const a of ['play', 'pause', 'seekto', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack']) ms.setActionHandler(a, null);
+  }
+
+  reportTransport() {
+    this.cb.onTransport?.({ active: !!this.item, playing: this.root.dataset.state === 'playing', hasPrev: !!this.cb.hasPrev?.(), hasNext: !!this.cb.hasNext?.() });
+  }
+
+  updateMediaButtons() {
+    this.reportTransport();
+    if (!this.item) return;
+    const ms = navigator.mediaSession;
+    const v = this.video;
+    ms.setActionHandler('play', () => { v.play().catch(() => {}); });
+    ms.setActionHandler('pause', () => v.pause());
+    ms.setActionHandler('seekto', (d) => { if (Number.isFinite(d.seekTime)) v.currentTime = d.seekTime; });
+    ms.setActionHandler('seekbackward', (d) => this.seekBy(-(d.seekOffset || cfg().skipLong)));
+    ms.setActionHandler('seekforward', (d) => this.seekBy(d.seekOffset || cfg().skipLong));
+    // a missing handler greys the button out
+    ms.setActionHandler('previoustrack', this.cb.hasPrev?.() ? () => this.cb.onPrev?.() : null);
+    ms.setActionHandler('nexttrack', this.cb.hasNext?.() ? () => this.cb.onNext?.() : null);
+  }
+
   updateNavButtons() {
+    this.updateMediaButtons();
     this.el.prev.disabled = !this.cb.hasPrev?.();
     this.el.next.disabled = !this.cb.hasNext?.();
     this.el.auto.classList.toggle('on', !!cfg().autoplayNext);

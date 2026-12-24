@@ -12,6 +12,7 @@ const deps = require('./deps');
 const playlist = require('./playlist');
 const { cleanPath, cleanLibraryPath } = require('./guard');
 const { dirs } = require('./paths');
+const { setThumbar } = require('./thumbar');
 const { safeName, isMedia } = require('./util');
 
 const mediaUrl = (p) => `zah://app/media?p=${encodeURIComponent(p)}`;
@@ -68,6 +69,11 @@ function registerIpc({ getWindow, takePending }) {
   });
   handle('app:version', () => app.getVersion());
   handle('app:ready', () => takePending());
+
+  let transport = null;
+  const paintThumbar = () => { const w = win(); if (w && !w.isDestroyed()) setThumbar(w, transport, (a) => emit('app:transport', a)); };
+  handle('app:transport', (s) => { transport = s; paintThumbar(); });
+  nativeTheme.on('updated', () => { if (transport?.active) paintThumbar(); });
   handle('app:checkUpdate', async () => {
     const res = await net.fetch('https://api.github.com/repos/eduomarmh/ZahPlayer/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
     if (res.status === 404) return { current: app.getVersion(), latest: null, newer: false };
