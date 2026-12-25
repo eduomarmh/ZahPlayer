@@ -263,6 +263,7 @@
  "dl.emptyTitle": "No downloads yet",
  "dl.emptyText": "Paste a link above. Works with YouTube, TikTok, Instagram, X, Facebook, Vimeo and over a thousand other sites.",
  "dl.err.AUTH_REQUIRED": "This site wants you to be signed in or verify you're human. Choose your browser under Settings → Downloads → Browser cookies, then try again.",
+ "dl.err.NOT_ALLOWED": "This content can't be downloaded with ZahPlayer.",
  "dl.err.PRIVATE": "This video is private or limited to members.",
  "dl.err.UNAVAILABLE": "This video isn't available (removed or blocked in your country).",
  "dl.err.UNSUPPORTED_URL": "This link isn't supported.",

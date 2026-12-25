@@ -7,6 +7,7 @@ const deps = require('./deps');
 const settings = require('./settings');
 const { dirs } = require('./paths');
 const { hash } = require('./util');
+const { checkLink, checkInfo, notAllowed, FILTERS } = require('./links');
 
 const state = { noJs: false };
 const running = new Set();
@@ -80,6 +81,7 @@ function pickThumb(o) {
 }
 
 async function info(url, { noPlaylist = false } = {}) {
+  checkLink(url);
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();
   const args = [...commonArgs(), '-J', '--flat-playlist', '--skip-download'];
@@ -104,6 +106,8 @@ async function info(url, { noPlaylist = false } = {}) {
       try { resolve(JSON.parse(out)); } catch { reject(Object.assign(new Error('Unreadable response from yt-dlp'), { code: 'UNKNOWN' })); }
     });
   });
+
+  checkInfo(json);
 
   const base = {
     url: json.webpage_url || json.original_url || url,
@@ -183,7 +187,7 @@ function buildDownloadArgs(spec, printFile) {
     a.push('--no-playlist');
   }
 
-  a.push('--newline', '--progress',
+  a.push(...FILTERS, '--newline', '--progress',
     '--progress-template', 'download:ZAHP|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s|%(info.title)s',
     '--progress-template', 'postprocess:ZAHPP|%(progress.status)s|%(progress.postprocessor)s',
     '--print-to-file', 'after_move:filepath', printFile);
@@ -202,6 +206,7 @@ function seedItems(spec) {
 }
 
 function downloadOnce(spec, ctx) {
+  try { checkLink(spec.url); } catch (e) { return Promise.reject(e); }
   const bin = deps.ytdlpPath();
   if (!bin) return Promise.reject(engineError());
   const printFile = path.join(dirs.tmp, `${hash(spec.url + Date.now())}.paths`);
@@ -213,6 +218,7 @@ function downloadOnce(spec, ctx) {
     let stopped = null;
     ctx.setKill((why) => { stopped = why || 'cancel'; killTree(child); });
     const errLines = [];
+    let filtered = false;
     let stream = 0;
     let streams = 1;
     let lastDown = 0;
@@ -274,6 +280,7 @@ function downloadOnce(spec, ctx) {
         const it = byIdx.get(started); if (it && it.status !== 'failed') { it.status = 'processing'; it.speed = ''; }
         ctx.update({ phase: 'processing', detail: p[2] || '', speed: '', eta: null, items: tracked });
       } else {
+        if (/does not pass filter/i.test(line)) filtered = true;
         const m = line.match(/Downloading (\d+) format\(s\)/);
         if (m) { streams = Math.max(1, Number(m[1])); stream = 0; lastDown = 0; }
         if (/^\[download\] Finished downloading playlist|^\[download\] Downloading item/.test(line)) {
@@ -319,6 +326,7 @@ function downloadOnce(spec, ctx) {
         ctx.update({ items: tracked });
       }
       if (stopped) { const e = new Error(stopped); e.code = stopped === 'pause' ? 'PAUSED' : 'CANCELLED'; return reject(e); }
+      if (filtered && !outputs.length) return reject(notAllowed());
       if (code !== 0 && !outputs.length) {
         const msg = lastError(errLines) || `yt-dlp exited with code ${code}`;
         const e = new Error(msg);
@@ -349,7 +357,7 @@ async function download(spec, ctx) {
   let first;
   let firstErr = null;
   try { first = await downloadOnce(spec, ctx); } catch (err) {
-    if (['PAUSED', 'CANCELLED', 'RETRY_NO_JS'].includes(err.code) || !expected.length || !hasExtras) throw err;
+    if (['PAUSED', 'CANCELLED', 'RETRY_NO_JS', 'NOT_ALLOWED'].includes(err.code) || !expected.length || !hasExtras) throw err;
     firstErr = err;
     first = { output: '', outputs: [], folder: spec.outputDir, partial: true, errors: [`ERROR: ${err.message}`] };
   }
@@ -381,10 +389,11 @@ async function download(spec, ctx) {
 
 // direct stream URL for "watch now"
 async function streamUrl(url, quality) {
+  checkLink(url);
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();
   const H = quality && quality !== 'best' ? Number(quality) : 0;
-  const args = [...commonArgs(), '--no-playlist', '-f', 'b[protocol^=http]/b', ...(H ? ['-S', `res:${H}`] : []), '-g', '--', url];
+  const args = [...commonArgs(), '--no-playlist', '-f', 'b[protocol^=http]/b', ...(H ? ['-S', `res:${H}`] : []), ...FILTERS, '-g', '--', url];
   return new Promise((resolve, reject) => {
     const child = execFile(bin, args, { windowsHide: true, env: env(), timeout: 90000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
       const urls = String(stdout).split(/\r?\n/).filter((l) => /^https?:/.test(l));

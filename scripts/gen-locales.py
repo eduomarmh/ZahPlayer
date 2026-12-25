@@ -273,6 +273,7 @@ T = {
 "dl.emptyTitle": ("No downloads yet", "لا توجد تحميلات بعد"),
 "dl.emptyText": ("Paste a link above. Works with YouTube, TikTok, Instagram, X, Facebook, Vimeo and over a thousand other sites.", "الصق رابطا بالأعلى. يعمل مع يوتيوب وتيك توك وإنستغرام وX وفيسبوك وفيميو وأكثر من ألف موقع آخر."),
 "dl.err.AUTH_REQUIRED": ("This site wants you to be signed in or verify you're human. Choose your browser under Settings → Downloads → Browser cookies, then try again.", "هذا الموقع يطلب تسجيل الدخول أو التحقق. اختر متصفحك من الإعدادات ← التحميلات ← ملفات تعريف الارتباط، ثم حاول مجددا."),
+"dl.err.NOT_ALLOWED": ("This content can't be downloaded with ZahPlayer.", "لا يمكن تحميل هذا المحتوى باستخدام ZahPlayer."),
 "dl.err.PRIVATE": ("This video is private or limited to members.", "هذا الفيديو خاص أو للأعضاء فقط."),
 "dl.err.UNAVAILABLE": ("This video isn't available (removed or blocked in your country).", "هذا الفيديو غير متاح (محذوف أو محظور في بلدك)."),
 "dl.err.UNSUPPORTED_URL": ("This link isn't supported.", "هذا الرابط غير مدعوم."),
