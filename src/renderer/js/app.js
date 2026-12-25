@@ -133,7 +133,7 @@ function onKeyDown(e) {
   e.preventDefault();
   e.stopPropagation();
   if (action === 'playPause' && e.code === 'Space') player.spaceDown(e);
-  else if (!e.repeat || ['seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'volumeUp', 'volumeDown', 'frameBack', 'frameForward'].includes(action)) player.perform(action);
+  else if (!e.repeat || ['seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'volumeUp', 'volumeDown', 'frameBack', 'frameForward', 'zoomIn', 'zoomOut'].includes(action)) player.perform(action);
 }
 
 function onKeyUp(e) { if (e.code === 'Space') player.spaceUp(); }

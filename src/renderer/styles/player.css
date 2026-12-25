@@ -214,3 +214,15 @@ html[dir="rtl"] .zp-chaps { direction: rtl; }
 .zp[data-mode="fullscreen"] .zp-hold .line { height: 4px; bottom: 20px; }
 .zp[data-mode="fullscreen"] .zp-hold .pill { height: 30px; padding: 0 14px; font-size: 16px; bottom: 7px; }
 .zp[data-mode="fullscreen"] .zp-hold .pill svg { width: 17px; height: 17px; }
+
+.zp-video { transform-origin: 0 0; }
+.zp-video.smooth { transition: transform .16s ease-out; }
+.zp[data-zoom="1"] .zp-video { will-change: transform; }
+.zp[data-zoom="1"][data-controls="1"] .zp-video { cursor: grab; }
+.zp[data-panning="1"] .zp-video { cursor: grabbing !important; }
+.zp-zoom { display: none; align-items: center; margin-inline-start: auto; flex: none; border-radius: 999px; background: rgba(20,20,22,.78); }
+.zp[data-zoom="1"] .zp-zoom { display: flex; }
+.zp-zoom .zp-b { width: 38px; height: 38px; }
+.zp-zoom .zp-b svg { width: 18px; height: 18px; }
+.zp-zoom .pct { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; height: 38px; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
+.zp-zoom .pct:hover { color: var(--accent); }

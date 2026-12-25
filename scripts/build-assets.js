@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const NAMES = [
-  'house', 'library', 'download', 'wrench', 'settings', 'search', 'link', 'plus', 'x', 'play', 'pause',
+  'house', 'library', 'download', 'wrench', 'settings', 'search', 'link', 'plus', 'minus', 'x', 'play', 'pause',
   'skip-back', 'skip-forward', 'volume-2', 'volume-1', 'volume-x', 'maximize', 'minimize',
   'rectangle-horizontal', 'picture-in-picture-2', 'subtitles', 'captions', 'chevron-right', 'chevron-left',
   'chevron-down', 'check', 'repeat', 'repeat-1', 'shuffle', 'list-video', 'folder', 'folder-open', 'folder-plus',

@@ -3,7 +3,7 @@
 export const ACTION_GROUPS = [
   { id: 'playback', actions: ['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'frameBack', 'frameForward', 'speedUp', 'speedDown', 'speedReset', 'seekStart', 'seekEnd', 'loop', 'abLoop', 'nextItem', 'prevItem'] },
   { id: 'audio', actions: ['volumeUp', 'volumeDown', 'mute'] },
-  { id: 'view', actions: ['fullscreen', 'theater', 'miniplayer', 'pip', 'screenshot', 'stats'] },
+  { id: 'view', actions: ['fullscreen', 'theater', 'miniplayer', 'pip', 'zoomIn', 'zoomOut', 'zoomReset', 'screenshot', 'stats'] },
   { id: 'subtitles', actions: ['captions', 'captionSizeUp', 'captionSizeDown'] },
   { id: 'jump', actions: ['jump0', 'jump1', 'jump2', 'jump3', 'jump4', 'jump5', 'jump6', 'jump7', 'jump8', 'jump9'] },
   { id: 'app', actions: ['focusSearch', 'toggleSidebar'] },

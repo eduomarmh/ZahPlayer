@@ -36,6 +36,7 @@ These are the defaults. All of them can be changed in Settings, Shortcuts.
 | B | A-B loop |
 | Alt+P | Picture in picture |
 | Alt+S | Screenshot |
+| Ctrl++ / Ctrl+- / Ctrl+0 | Zoom in / out / reset in full screen (or pinch on the touchpad and move with two fingers) |
 | Home / End | Jump to the start / end |
 | / | Focus the search box |
 
@@ -72,7 +73,7 @@ npm test
 npm run dist:win
 ```
 
-The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.4.1` builds the installer and attaches it to a release.
+The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.5.0` builds the installer and attaches it to a release.
 
 ## Project layout
 

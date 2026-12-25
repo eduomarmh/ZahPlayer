@@ -40,13 +40,14 @@ export class Player {
     this.statsTimer = null;
     this.endTimer = null;
     this.life = new AbortController();
+    this.zoom = { s: 1, x: 0, y: 0 };
     this.ccPref = LS.get('zah.cc', null); // null = off
     this.build();
     this.bind();
     this.menu = new PlayerMenu(this);
     this.applyVolume();
     this.updateSubStyle();
-    this.ro = new ResizeObserver(() => { this.updateSubStyle(); this.layoutPreview(); });
+    this.ro = new ResizeObserver(() => { this.applyZoom(); this.updateSubStyle(); this.layoutPreview(); });
     this.ro.observe(this.root);
   }
 
@@ -83,7 +84,11 @@ export class Player {
     el.rr = h('div', { class: 'zp-ripple r' });
     el.title = h('span', { class: 'ttl' });
     el.topClose = h('button', { class: 'zp-b', type: 'button', tabindex: '-1', 'aria-label': t('player.exitTheater'), onclick: () => this.perform('fullscreen') }, icon('minimize-2'));
-    el.top = h('div', { class: 'zp-top' }, el.title);
+    el.zoomPct = h('button', { class: 'pct', type: 'button', tabindex: '-1', title: t('sc.zoomReset') + ' (Ctrl+0)', 'aria-label': t('sc.zoomReset'), onclick: () => this.perform('zoomReset') }, h('b'), icon('rotate-ccw', 'sm'));
+    el.zoomOut = b('minus', t('sc.zoomOut') + ' (Ctrl+-)', '', { onclick: () => this.perform('zoomOut') });
+    el.zoomIn = b('plus', t('sc.zoomIn') + ' (Ctrl++)', '', { onclick: () => this.perform('zoomIn') });
+    el.zoom = h('div', { class: 'zp-zoom', dir: 'ltr' }, el.zoomOut, el.zoomPct, el.zoomIn);
+    el.top = h('div', { class: 'zp-top' }, el.title, el.zoom);
     el.shade = h('div', { class: 'zp-shade' });
 
     // progress
@@ -196,21 +201,49 @@ export class Player {
 
     // pointer on the video surface
     let downT = 0; let holdTimer = null; let holdFired = false;
+    let pan = null; let panned = false;
     r.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target !== v && !e.target.classList.contains('zp-shade') && e.target !== this.el.art && !e.target.closest('.zp-art')) return;
       holdFired = false;
+      panned = false;
+      if (this.zoom.s > 1) pan = { x: e.clientX, y: e.clientY };
       if (!cfg().holdToSpeed || this.mini) return;
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => { holdFired = true; this.beginHold(); }, cfg().holdDelay || 300);
       downT = Date.now();
     });
     const endHold = () => { clearTimeout(holdTimer); if (holdFired) { this.endHold(); setTimeout(() => { holdFired = false; }, 0); } };
+    window.addEventListener('pointermove', (e) => {
+      if (!pan || holdFired) return;
+      const dx = e.clientX - pan.x; const dy = e.clientY - pan.y;
+      if (!panned && Math.hypot(dx, dy) < 5) return;
+      clearTimeout(holdTimer);
+      panned = true;
+      this.root.dataset.panning = '1';
+      pan = { x: e.clientX, y: e.clientY };
+      this.panBy(dx, dy);
+    }, { signal });
+    const endPan = () => { pan = null; delete this.root.dataset.panning; };
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, endPan, { signal });
+    // a touchpad pinch arrives as a wheel event with ctrlKey set, two-finger scrolling as a plain one
+    r.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        // 100 * ln(scale) is what Chromium sends for a pinch; a mouse notch is 100 or more, so cap it
+        this.zoomTo(this.zoom.s * Math.exp(-clamp(e.deltaY, -25, 25) / 100), e.clientX, e.clientY);
+      } else if (this.zoom.s > 1 && !e.target.closest('.zp-menu, .zp-vol, .zp-stats')) {
+        e.preventDefault();
+        const k = e.deltaMode === 1 ? 32 : 1;
+        this.panBy(-(e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k, -(e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k);
+      }
+    }, { passive: false });
     window.addEventListener('pointerup', endHold, { signal });
     window.addEventListener('pointercancel', endHold, { signal });
     window.addEventListener('blur', () => { endHold(); this.spaceUp(true); }, { signal });
     r.addEventListener('click', (e) => {
       if (this.mini) return;
       if (holdFired) { e.stopPropagation(); return; }
+      if (panned) { panned = false; return; }
       this.menu.close(); this.closeCtx();
       const onSurface = e.target === v || e.target === this.el.shade || e.target.closest('.zp-art') || e.target === this.el.subs;
       if (!onSurface) return;
@@ -233,9 +266,12 @@ export class Player {
     this.el.controls.addEventListener('mouseenter', () => { this.overControls = true; this.showControls(); });
     this.el.controls.addEventListener('mouseleave', () => { this.overControls = false; this.scheduleHide(); });
     this.el.controls.addEventListener('click', (e) => { e.target.closest('button')?.blur(); });
+    this.el.zoom.addEventListener('mouseenter', () => { this.overControls = true; this.showControls(); });
+    this.el.zoom.addEventListener('mouseleave', () => { this.overControls = false; this.scheduleHide(); });
+    this.el.zoom.addEventListener('click', (e) => { e.target.closest('button')?.blur(); });
     document.addEventListener('fullscreenchange', () => {
       const f = document.fullscreenElement === this.root;
-      if (f !== this.fs) { this.fs = f; this.refreshMode(); this.cb.onModeChange?.(); }
+      if (f !== this.fs) { this.fs = f; this.resetZoom(); this.refreshMode(); this.cb.onModeChange?.(); }
     }, { signal });
 
     this.bindProgress();
@@ -303,6 +339,7 @@ export class Player {
     clearTimeout(this.checkTimer);
     this.hideEnd(); this.closeCtx(); this.menu.close(); this.toggleChapters(false);
     clearTimeout(this.endTimer);
+    if (this.item?.path !== item.path || !item.path) this.resetZoom();
     this.item = item;
     if (!keepAudioTrack) this.audioTrack = 0;
     this.level = 0; this.info = null; this.subs = []; this.activeSub = null; this.chapters = [];
@@ -558,6 +595,65 @@ export class Player {
     for (const a of ['play', 'pause', 'seekto', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack']) ms.setActionHandler(a, null);
   }
 
+  // zoom works in full screen only; x and y are the offset of the scaled picture in pixels
+  get canZoom() { return this.fs && !!this.item && this.root.dataset.kind === 'video' && this.video.videoWidth > 0; }
+
+  zoomTo(scale, cx, cy, smooth = false) {
+    if (!this.canZoom) return;
+    const z = this.zoom;
+    let s = clamp(scale, 1, 8);
+    if (s < z.s && s < 1.02) s = 1; // only on the way out, a slow pinch starts with tiny steps
+    const r = this.root.getBoundingClientRect();
+    const px = (cx ?? r.left + r.width / 2) - r.left;
+    const py = (cy ?? r.top + r.height / 2) - r.top;
+    // keep whatever is under the pointer where it is
+    z.x = px - (px - z.x) * (s / z.s);
+    z.y = py - (py - z.y) * (s / z.s);
+    z.s = s;
+    this.video.classList.toggle('smooth', smooth);
+    this.applyZoom();
+    this.showControls();
+  }
+
+  panBy(dx, dy) {
+    if (this.zoom.s <= 1) return;
+    this.zoom.x += dx;
+    this.zoom.y += dy;
+    this.video.classList.remove('smooth');
+    this.applyZoom();
+  }
+
+  resetZoom(smooth = false) {
+    const was = this.zoom.s > 1;
+    this.zoom.s = 1;
+    this.video.classList.toggle('smooth', smooth);
+    this.applyZoom();
+    if (was && smooth) this.showControls();
+  }
+
+  applyZoom() {
+    const z = this.zoom;
+    const v = this.video;
+    const on = z.s > 1;
+    // the zoom buttons vanish from under the mouse, which never fires mouseleave
+    if (!on && this.root.dataset.zoom === '1' && this.el.zoom.matches(':hover')) this.overControls = false;
+    this.root.dataset.zoom = on ? '1' : '0';
+    if (!on) { z.x = z.y = 0; v.style.transform = ''; return; }
+    // stop at the edges of the picture, not at the black bars around it
+    const W = this.root.clientWidth; const H = this.root.clientHeight;
+    const fit = Math.min(W / (v.videoWidth || W), H / (v.videoHeight || H));
+    const limit = (off, box, pic) => {
+      const bar = (box - pic) / 2;
+      const size = pic * z.s;
+      return size <= box ? (box - size) / 2 - bar * z.s : clamp(off, box - (bar + pic) * z.s, -bar * z.s);
+    };
+    z.x = limit(z.x, W, (v.videoWidth || W) * fit);
+    z.y = limit(z.y, H, (v.videoHeight || H) * fit);
+    v.style.transform = `translate(${z.x.toFixed(2)}px, ${z.y.toFixed(2)}px) scale(${z.s.toFixed(4)})`;
+    this.el.zoomPct.firstChild.textContent = `${Math.round(z.s * 100)}%`;
+    this.el.zoomIn.disabled = z.s >= 8;
+  }
+
   reportTransport() {
     this.cb.onTransport?.({ active: !!this.item, playing: this.root.dataset.state === 'playing', hasPrev: !!this.cb.hasPrev?.(), hasNext: !!this.cb.hasNext?.() });
   }
@@ -772,6 +868,9 @@ export class Player {
       case 'mute': this.toggleMute(); break;
       case 'fullscreen': this.toggleFullscreen(); break;
       case 'theater': this.toggleTheater(); break;
+      case 'zoomIn': this.zoomTo(this.zoom.s * 1.25, undefined, undefined, true); break;
+      case 'zoomOut': this.zoomTo(this.zoom.s / 1.25, undefined, undefined, true); break;
+      case 'zoomReset': this.resetZoom(true); break;
       case 'miniplayer': this.cb.onMiniToggle?.(); break;
       case 'pip': this.togglePip(); break;
       case 'captions': this.toggleCaptions(); break;
@@ -799,11 +898,24 @@ export class Player {
 
   seekBy(delta, { ripple } = {}) {
     const v = this.video;
-    const target = clamp(v.currentTime + delta, 0, this.duration || v.currentTime + delta);
+    const from = v.currentTime;
+    const target = clamp(from + delta, 0, this.duration || from + delta);
     v.currentTime = target;
     this.updateTime();
-    this.hud(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}s`);
-    if (ripple) { const r = ripple === 'l' ? this.el.rl : this.el.rr; r.textContent = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}s`; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
+    // quick presses in the same direction add up on screen: 10s, 20s, 30s
+    const now = performance.now();
+    const run = this.skipRun;
+    const goesOn = run && run.id === this.openId && run.fwd === delta > 0 && now - run.at < 1000;
+    const total = (goesOn ? run.total : 0) + (target - from);
+    this.skipRun = { id: this.openId, fwd: delta > 0, at: now, total };
+    const n = Math.abs(Math.round(total * 10) / 10);
+    const label = `${n ? (delta > 0 ? '+' : '−') : ''}${n}s`;
+    this.hud(label);
+    if (ripple) {
+      const r = ripple === 'l' ? this.el.rl : this.el.rr;
+      r.textContent = label;
+      r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
+    }
     this.showControls();
   }
 

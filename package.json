@@ -1,7 +1,7 @@
 {
   "name": "zahplayer",
   "productName": "ZahPlayer",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "A video player, downloader and media toolkit for the desktop.",
   "author": "Omar Mahmoud Hosny",
   "license": "MIT",

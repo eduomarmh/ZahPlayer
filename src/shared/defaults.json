@@ -129,6 +129,16 @@
     "screenshot": [
       "Alt+KeyS"
     ],
+    "zoomIn": [
+      "Ctrl+Equal"
+    ],
+    "zoomOut": [
+      "Ctrl+Minus"
+    ],
+    "zoomReset": [
+      "Ctrl+Digit0",
+      "Ctrl+Numpad0"
+    ],
     "stats": [
       "Ctrl+Alt+Shift+KeyD"
     ],
