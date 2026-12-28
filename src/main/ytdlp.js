@@ -7,7 +7,7 @@ const deps = require('./deps');
 const settings = require('./settings');
 const { dirs } = require('./paths');
 const { hash } = require('./util');
-const { checkLink, checkInfo, notAllowed, FILTERS } = require('./links');
+const { cleanLink, checkInfo, notAllowed, FILTERS } = require('./links');
 
 const state = { noJs: false };
 const running = new Set();
@@ -81,12 +81,12 @@ function pickThumb(o) {
 }
 
 async function info(url, { noPlaylist = false } = {}) {
-  checkLink(url);
+  const link = cleanLink(url);
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();
   const args = [...commonArgs(), '-J', '--flat-playlist', '--skip-download'];
   args.push(noPlaylist ? '--no-playlist' : '--yes-playlist');
-  args.push('--', url);
+  args.push('--', link);
   const json = await new Promise((resolve, reject) => {
     const child = track(spawn(bin, args, { windowsHide: true, env: env() }));
     let out = '';
@@ -191,7 +191,7 @@ function buildDownloadArgs(spec, printFile) {
     '--progress-template', 'download:ZAHP|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s|%(info.title)s',
     '--progress-template', 'postprocess:ZAHPP|%(progress.status)s|%(progress.postprocessor)s',
     '--print-to-file', 'after_move:filepath', printFile);
-  a.push('--', spec.url);
+  a.push('--', cleanLink(spec.url));
   return a;
 }
 
@@ -206,7 +206,7 @@ function seedItems(spec) {
 }
 
 function downloadOnce(spec, ctx) {
-  try { checkLink(spec.url); } catch (e) { return Promise.reject(e); }
+  try { cleanLink(spec.url); } catch (e) { return Promise.reject(e); }
   const bin = deps.ytdlpPath();
   if (!bin) return Promise.reject(engineError());
   const printFile = path.join(dirs.tmp, `${hash(spec.url + Date.now())}.paths`);
@@ -389,11 +389,11 @@ async function download(spec, ctx) {
 
 // direct stream URL for "watch now"
 async function streamUrl(url, quality) {
-  checkLink(url);
+  const link = cleanLink(url);
   const bin = deps.ytdlpPath();
   if (!bin) throw engineError();
   const H = quality && quality !== 'best' ? Number(quality) : 0;
-  const args = [...commonArgs(), '--no-playlist', '-f', 'b[protocol^=http]/b', ...(H ? ['-S', `res:${H}`] : []), ...FILTERS, '-g', '--', url];
+  const args = [...commonArgs(), '--no-playlist', '-f', 'b[protocol^=http]/b', ...(H ? ['-S', `res:${H}`] : []), ...FILTERS, '-g', '--', link];
   return new Promise((resolve, reject) => {
     const child = execFile(bin, args, { windowsHide: true, env: env(), timeout: 90000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
       const urls = String(stdout).split(/\r?\n/).filter((l) => /^https?:/.test(l));

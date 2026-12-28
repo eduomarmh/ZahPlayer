@@ -10,7 +10,7 @@ const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const deps = require('./deps');
 const playlist = require('./playlist');
-const { cleanPath, cleanLibraryPath } = require('./guard');
+const { cleanPath, cleanFolder, cleanLibraryPath, isKnown, trustFolder, setJobFolders } = require('./guard');
 const { dirs } = require('./paths');
 const { setThumbar } = require('./thumbar');
 const { safeName, isMedia } = require('./util');
@@ -30,6 +30,8 @@ function registerIpc({ getWindow, takePending }) {
     });
   };
 
+  setJobFolders(() => jobs.folders());
+
   handle('settings:get', () => ({
     settings: settings.get(), defaults: settings.defaults, platform: process.platform, version: app.getVersion(),
     locale: app.getLocale(), paths: { videos: dirs.videos, userData: dirs.data },
@@ -37,7 +39,11 @@ function registerIpc({ getWindow, takePending }) {
   handle('settings:set', (patch) => { const s = settings.set(patch); emit('settings:changed', s); return s; });
 
   handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
-  handle('app:showInFolder', (raw) => { const p = cleanPath(raw); if (fs.existsSync(p)) { const st = fs.statSync(p); if (st.isDirectory()) return shell.openPath(p); shell.showItemInFolder(p); } });
+  handle('app:showInFolder', (raw) => {
+    const p = cleanPath(raw);
+    if (isKnown(p) && library.isFolder(p)) return shell.openPath(p);
+    shell.showItemInFolder(p);
+  });
   handle('app:pickFiles', async (opts = {}) => {
     const r = await dialog.showOpenDialog(win(), {
       properties: ['openFile', ...(opts.multiple === false ? [] : ['multiSelections'])],
@@ -47,7 +53,9 @@ function registerIpc({ getWindow, takePending }) {
   });
   handle('app:pickFolder', async (opts = {}) => {
     const r = await dialog.showOpenDialog(win(), { properties: ['openDirectory', 'createDirectory'], defaultPath: opts.defaultPath });
-    return r.canceled ? null : r.filePaths[0];
+    if (r.canceled) return null;
+    trustFolder(r.filePaths[0]);
+    return r.filePaths[0];
   });
   handle('app:readClipboard', () => clipboard.readText());
   handle('app:writeClipboard', (t) => clipboard.writeText(String(t)));
@@ -80,7 +88,7 @@ function registerIpc({ getWindow, takePending }) {
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     const rel = await res.json();
     const latest = String(rel.tag_name || '').replace(/^v/i, '');
-    const num = (v) => v.split('.').map((x) => parseInt(x, 10) || 0);
+    const num = (v) => v.split('.').map((x) => Number.parseInt(x, 10) || 0);
     const [a, b] = [num(latest), num(app.getVersion())];
     let newer = false;
     for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) { newer = (a[i] || 0) > (b[i] || 0); break; } }
@@ -138,8 +146,9 @@ function registerIpc({ getWindow, takePending }) {
   handle('dl:info', (url, opts) => ytdlp.info(String(url).trim(), opts || {}));
   handle('dl:start', (spec) => {
     const s = settings.get();
-    const base = spec.baseDir || s.downloadDir;
-    const outputDir = (spec.outputDirExact ? cleanPath(spec.outputDirExact) : null) || (spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base);
+    const base = cleanFolder(spec.baseDir || s.downloadDir);
+    const sub = spec.kind === 'playlist' ? path.join(base, safeName(spec.playlistTitle || spec.title, 'Playlist')) : base;
+    const outputDir = cleanFolder(spec.outputDirExact || sub);
     if (spec.kind === 'playlist') playlist.saveMeta(outputDir, { url: spec.url, title: spec.playlistTitle || spec.title, options: playlist.pickOptions(spec) });
     const add = (sp, title) => jobs.add({ type: 'download', title, subtitle: spec.uploader || spec.extractor || '', thumbnail: spec.thumbnail || '', spec: { ...s.download, ...sp, outputDir } });
     // one job per distinct quality, all into the same folder
@@ -155,9 +164,9 @@ function registerIpc({ getWindow, takePending }) {
     }
     return add(spec, spec.title || spec.url);
   });
-  handle('pl:meta', (dir) => playlist.readMeta(cleanPath(dir)));
-  handle('pl:setUrl', (dir, url) => playlist.saveMeta(cleanPath(dir), { url: String(url) }));
-  handle('pl:missing', (dir, url) => playlist.missing(cleanPath(dir), String(url).trim()));
+  handle('pl:meta', (dir) => playlist.readMeta(cleanFolder(dir)));
+  handle('pl:setUrl', (dir, url) => playlist.saveMeta(cleanFolder(dir), { url: String(url) }));
+  handle('pl:missing', (dir, url) => playlist.missing(cleanFolder(dir), String(url).trim()));
   handle('dl:stream', async (url, quality) => {
     const r = await ytdlp.streamUrl(url, quality);
     return r;

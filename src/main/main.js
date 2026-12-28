@@ -188,7 +188,7 @@ if (app.requestSingleInstanceLock()) {
     if (!busy) return;
     // give the killed processes a moment to let go of their files so half-written output can be removed
     e.preventDefault();
-    Promise.race([jobs.settled(), new Promise((r) => setTimeout(r, 2500))]).then(() => { jobs.flush(); app.quit(); });
+    void Promise.race([jobs.settled(), new Promise((r) => setTimeout(r, 2500))]).then(() => { jobs.flush(); app.quit(); });
   });
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 }

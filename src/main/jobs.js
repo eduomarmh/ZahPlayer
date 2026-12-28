@@ -190,6 +190,8 @@ class Jobs extends EventEmitter {
   }
 
   flush() { this.store?.flush(); }
+
+  folders() { return [...this.jobs.values()].map((j) => j.folder || j.spec?.outputDir).filter(Boolean); }
 }
 
 module.exports = new Jobs();

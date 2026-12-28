@@ -52,7 +52,7 @@ function run(args, { duration = 0, onProgress, onStderrLine, cwd } = {}) {
       if (k === 'progress' && onProgress) {
         const us = Number(state.out_time_us ?? state.out_time_ms);
         const sec = Number.isFinite(us) ? us / 1e6 : 0;
-        const speed = parseFloat(state.speed) || 0;
+        const speed = Number.parseFloat(state.speed) || 0;
         onProgress({
           seconds: Math.max(0, sec),
           fraction: duration > 0 ? Math.min(1, Math.max(0, sec / duration)) : 0,

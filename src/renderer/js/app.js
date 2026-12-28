@@ -82,8 +82,8 @@ function initMiniDrag() {
   };
   if (pos) { slot.style.left = `${pos.x}px`; slot.style.top = `${pos.y}px`; slot.style.insetInlineEnd = 'auto'; slot.style.right = 'auto'; slot.style.bottom = 'auto'; }
   // clamp the saved position to the window
-  new MutationObserver(() => { if (slot.classList.contains('on') && slot.style.left) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); }).observe(slot, { attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('resize', () => { if (slot.style.left && slot.classList.contains('on')) place(parseFloat(slot.style.left), parseFloat(slot.style.top)); });
+  new MutationObserver(() => { if (slot.classList.contains('on') && slot.style.left) place(Number.parseFloat(slot.style.left), Number.parseFloat(slot.style.top)); }).observe(slot, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => { if (slot.style.left && slot.classList.contains('on')) place(Number.parseFloat(slot.style.left), Number.parseFloat(slot.style.top)); });
 
   let drag = null; let moved = false;
   slot.addEventListener('pointerdown', (e) => {
@@ -206,7 +206,7 @@ function rebuildPlayerChrome() {
 // state of the buttons under the taskbar preview
 let lastTransport = '';
 function sendTransport(s) {
-  const plain = (k) => t(k).replace(/\s*\(.*\)$/, '');
+  const plain = (k) => t(k).split('(')[0].trim();
   const msg = { ...s, labels: { prev: plain('player.prev'), next: plain('player.next'), play: plain('player.play'), pause: plain('player.pause') } };
   const key = JSON.stringify(msg);
   if (key === lastTransport) return;
@@ -243,12 +243,12 @@ async function boot() {
   on('jobs:update', (j) => { state.jobs.set(j.id, j); bus.emit('jobs:update', j); if (j.status !== 'running') renderSidebar(state.route); });
   on('jobs:removed', (id) => { state.jobs.delete(id); bus.emit('jobs:removed', id); renderSidebar(state.route); });
   on('jobs:done', (j) => {
-    if (j.type === 'download') { refreshLibrary(); toast({ title: t('dl.done'), text: j.title, kind: 'ok', action: { label: t('common.open'), onClick: () => { location.hash = '#/downloads'; } } }); }
+    if (j.type === 'download') { void refreshLibrary(); toast({ title: t('dl.done'), text: j.title, kind: 'ok', action: { label: t('common.open'), onClick: () => { location.hash = '#/downloads'; } } }); }
     else toast({ title: t('tools.done'), text: j.title, kind: 'ok', action: { label: t('common.open'), onClick: () => { location.hash = '#/tools'; } } });
   });
   on('settings:changed', (s) => applySettings(s));
-  on('app:focus', () => { refreshLibrary({ onlyIfChanged: true }); });
-  on('app:open', (paths) => openPaths(paths));
+  on('app:focus', () => { void refreshLibrary({ onlyIfChanged: true }); });
+  on('app:open', (paths) => openPaths(paths).catch(console.error));
   on('app:transport', (a) => {
     if (!player.item) return;
     if (a === 'next') next(); else if (a === 'prev') prev(); else player.togglePlay();
@@ -264,7 +264,7 @@ async function boot() {
   route();
   // files that were double-clicked in Explorer while the app was starting
   const waiting = await api('app:ready');
-  if (waiting.length) openPaths(waiting);
+  if (waiting.length) openPaths(waiting).catch(console.error);
 }
 
 boot().catch((err) => {

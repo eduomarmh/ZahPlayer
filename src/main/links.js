@@ -52,6 +52,15 @@ function checkLink(link) {
 // YouTube marks plenty of ordinary videos too, so its flag is ignored
 const FILTERS = ['--match-filters', 'age_limit<?18', '--match-filters', 'extractor_key^=Youtube'];
 
+// the form that goes to yt-dlp: a real http(s) address, so it can never be read as an option
+function cleanLink(link) {
+  let u = null;
+  try { u = new URL(String(link || '').trim()); } catch { /* handled below */ }
+  if (!u || !/^https?:$/.test(u.protocol)) throw Object.assign(new Error('Not a web link'), { code: 'UNSUPPORTED_URL' });
+  checkLink(u.href);
+  return u.href;
+}
+
 function checkInfo(json) {
   const from = String(json.extractor_key || json.extractor || '');
   checkLink(json.webpage_url || json.original_url);
@@ -59,4 +68,4 @@ function checkInfo(json) {
   for (const e of json.entries || []) if (e) { checkLink(e.webpage_url || e.url); if (Number(e.age_limit) >= 18 && !/^youtube/i.test(from)) throw notAllowed(); }
 }
 
-module.exports = { checkLink, checkInfo, notAllowed, FILTERS };
+module.exports = { checkLink, cleanLink, checkInfo, notAllowed, FILTERS };

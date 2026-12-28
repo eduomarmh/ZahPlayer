@@ -199,7 +199,7 @@ async function engines(el, offs) {
       const needsUpdate = key === 'ytdlp' && info.installed && latest && info.version && latest.replace(/^v/, '') !== info.version.replace(/^v/, '');
       const b = key ? h('button', { class: info.installed && !needsUpdate ? 'btn sm ghost' : 'btn sm primary', onclick: async () => {
         b.disabled = true; bar.hidden = false;
-        try { await installEngine(key, (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); toast({ title: t('engines.installed'), kind: 'ok' }); load(); } catch (e) { b.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
+        try { await installEngine(key, (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); toast({ title: t('engines.installed'), kind: 'ok' }); void load(); } catch (e) { b.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
       } }, icon(info.installed ? 'refresh-cw' : 'download', 'sm'), info.installed ? (needsUpdate ? t('engines.update') : t('engines.reinstall')) : t('engines.install')) : null;
       return h('div', { class: 'panel' }, h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '14px' } },
         h('div', { class: 'eng-ic' }, icon(name, 'lg')),
@@ -216,7 +216,7 @@ async function engines(el, offs) {
     const st = state.engines;
     if (st?.ytdlp?.installed) {
       const latest = await api('deps:latestYtdlp').catch(() => null);
-      if (latest) draw(latest);
+      if (latest) await draw(latest);
     }
   };
   await load();
@@ -230,7 +230,7 @@ function updateRow() {
     try {
       const r = await api('app:checkUpdate');
       if (r.newer) {
-        mount(msg, h('span', null, t('about.updateAvail', { v: iso(r.latest) }), ' '), h('a', { href: '#', onclick: (e) => { e.preventDefault(); api('app:openExternal', r.download); } }, t('about.download')));
+        mount(msg, h('span', null, t('about.updateAvail', { v: iso(r.latest) }), ' '), h('a', { href: '#', onclick: (e) => { e.preventDefault(); void api('app:openExternal', r.download); } }, t('about.download')));
       } else msg.textContent = t('about.upToDate');
     } catch { msg.textContent = t('about.updateFail'); }
     btn.disabled = false;
@@ -252,5 +252,5 @@ function about(el) {
       h('div', { class: 'who' }, t('about.devName')),
       h('div', { class: 'team' }, t('about.team')),
       h('div', { class: 'muted tag' }, t('about.teamTag'))),
-    h('a', { href: '#', class: 'wa-btn', title: t('about.whatsapp'), 'aria-label': t('about.whatsapp'), html: WA_ICON, onclick: (e) => { e.preventDefault(); api('app:openExternal', `https://wa.me/${WA_NUMBER}`); } })));
+    h('a', { href: '#', class: 'wa-btn', title: t('about.whatsapp'), 'aria-label': t('about.whatsapp'), html: WA_ICON, onclick: (e) => { e.preventDefault(); void api('app:openExternal', `https://wa.me/${WA_NUMBER}`); } })));
 }

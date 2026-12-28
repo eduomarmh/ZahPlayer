@@ -357,7 +357,7 @@ export class Player {
     this.updateTime();
     this.updateNavButtons();
     this.loadCover();
-    this.publishMedia(item);
+    void this.publishMedia(item);
 
     let url = item.url;
     try {
@@ -398,7 +398,7 @@ export class Player {
     const go = () => {
       if (id !== this.openId) return;
       // a codec this PC can't decode doesn't raise an error, the picture is just missing
-      if (this.info?.hasVideo && !this.video.videoWidth && item.path && this.level < 2 && cfg().transcodeUnsupported) { this.open(item, { autoplay, startAt: resume, minLevel: 2, keepAudioTrack: true }); return; }
+      if (this.info?.hasVideo && !this.video.videoWidth && item.path && this.level < 2 && cfg().transcodeUnsupported) { void this.open(item, { autoplay, startAt: resume, minLevel: 2, keepAudioTrack: true }); return; }
       if (this.level === 0 && item.path && this.info?.hasAudio) this.watchAudio(id, item);
       if (resume > 1 && Number.isFinite(this.video.duration) && resume < this.video.duration - 3) this.video.currentTime = resume;
       if (autoplay) this.video.play().catch(() => {});
@@ -416,7 +416,7 @@ export class Player {
       if (id !== this.openId || v.webkitAudioDecodedByteCount > 0) return;
       if (!v.paused && !v.seeking && v.readyState >= 3) {
         from ??= v.currentTime;
-        if (v.currentTime - from > 1 && cfg().transcodeUnsupported) { this.open(item, { startAt: from, minLevel: 1, keepAudioTrack: true }); return; }
+        if (v.currentTime - from > 1 && cfg().transcodeUnsupported) { void this.open(item, { startAt: from, minLevel: 1, keepAudioTrack: true }); return; }
       }
       this.checkTimer = setTimeout(check, 400);
     };

@@ -218,6 +218,8 @@ function moveKeys(store, from, to) {
   }
 }
 
+const isFolder = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
+
 function rename(target, newName) {
   const st = fs.statSync(target);
   const dir = path.dirname(target);
@@ -320,6 +322,7 @@ function describe(files) {
 }
 
 module.exports = {
+  isFolder,
   history, removeHistory, clearHistory,
   init, flush, scan, list, search, recent, continueWatching, cardInfo, setProgress, getProgress, clearProgress,
   createPlaylist, rename, trash, addFiles, resolveOpen, describe, uniquePath, hash,
