@@ -251,7 +251,7 @@ async function boot() {
   on('app:open', (paths) => openPaths(paths).catch(console.error));
   on('app:transport', (a) => {
     if (!player.item) return;
-    if (a === 'next') next(); else if (a === 'prev') prev(); else player.togglePlay();
+    if (a === 'next') void next(); else if (a === 'prev') void prev(); else player.togglePlay();
   });
   bus.on('library:changed', () => refreshLibrary());
 
