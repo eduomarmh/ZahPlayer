@@ -1,13 +1,14 @@
 import { h, icon, mount, clear, $ } from './util.js';
 import { t } from './i18n.js';
 
-export function toast({ title, text = '', kind = '', timeout = 4500, action } = {}) {
+export function toast({ title, text = '', kind = '', timeout = 4500, action, dismiss = false } = {}) {
   const host = $('#layer-toast');
   const ic = kind === 'ok' ? 'circle-check' : kind === 'err' ? 'circle-x' : kind === 'warn' ? 'triangle-alert' : 'info';
   const el = h('div', { class: `toast ${kind}` },
     icon(ic),
     h('div', { class: 'tx' }, h('b', null, title), text ? h('span', null, text) : null),
     action ? h('button', { class: 'btn sm ghost', onclick: () => { action.onClick(); kill(); } }, action.label) : null,
+    dismiss ? h('button', { class: 'ibtn sm', 'aria-label': t('common.close'), onclick: () => kill() }, icon('x', 'sm')) : null,
   );
   const kill = () => { el.style.transition = 'opacity .2s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 200); };
   host.append(el);

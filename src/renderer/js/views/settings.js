@@ -1,4 +1,5 @@
 import { h, icon, mount, clamp, iso } from '../util.js';
+import { showUpdate, showChanges } from '../updates.js';
 import { t } from '../i18n.js';
 import { api } from '../api.js';
 import { state, bus } from '../bus.js';
@@ -72,6 +73,10 @@ function general(el, offs = []) {
       row(t('settings.theme'), t('settings.themeDesc'), h('div')),
       h('div', { style: { padding: '0 0 14px' } }, themeGrid),
       row(t('settings.accent'), t('settings.accentDesc'), accents)),
+    h('div', { class: 'panel' },
+      h('h3', { style: { marginBottom: '6px' } }, t('update.section')),
+      row(t('update.auto'), t('update.autoDesc'), sw(s.updates.auto, (v) => set({ updates: { auto: v } }))),
+      row(t('update.engine'), t('update.engineDesc'), sw(s.updates.engine, (v) => set({ updates: { engine: v } })))),
     h('div', { class: 'panel' },
       h('h3', { style: { marginBottom: '6px' } }, t('settings.library')),
       row(t('settings.libraryFolders'), t('settings.libraryFoldersDesc'), roots),
@@ -222,27 +227,33 @@ async function engines(el, offs) {
   await load();
 }
 
-function updateRow() {
+function updateRow(offs) {
   const msg = h('span', { class: 'muted' });
-  const btn = h('button', { class: 'btn sm' }, icon('refresh-cw', 'sm'), t('about.checkUpdate'));
-  btn.onclick = async () => {
-    btn.disabled = true; msg.textContent = t('about.checking');
-    try {
-      const r = await api('app:checkUpdate');
-      if (r.newer) {
-        mount(msg, h('span', null, t('about.updateAvail', { v: iso(r.latest) }), ' '), h('a', { href: '#', onclick: (e) => { e.preventDefault(); void api('app:openExternal', r.download); } }, t('about.download')));
-      } else msg.textContent = t('about.upToDate');
-    } catch { msg.textContent = t('about.updateFail'); }
-    btn.disabled = false;
+  const btn = h('button', { class: 'btn sm', onclick: () => { void api('app:checkUpdate').then(draw); } }, icon('refresh-cw', 'sm'), t('about.checkUpdate'));
+  let known = { canInstall: false };
+  const draw = (u) => {
+    known = { ...known, ...u };
+    btn.disabled = ['checking', 'downloading'].includes(known.status);
+    const link = (label, fn) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); fn(); } }, label);
+    const v = iso(known.version);
+    if (known.status === 'checking') mount(msg, t('about.checking'));
+    else if (known.status === 'none') mount(msg, t('about.upToDate'));
+    else if (known.status === 'error') mount(msg, t('about.updateFail'));
+    else if (known.status === 'downloading') mount(msg, t('update.downloading', { v, p: iso(`${known.percent}%`) }));
+    else if (known.status === 'ready') mount(msg, `${t('update.ready', { v })} `, link(t('update.restart'), () => showUpdate(known)));
+    else if (known.status === 'available') mount(msg, `${t('about.updateAvail', { v })} `, link(t('about.download'), () => showUpdate(known)));
+    else mount(msg);
   };
+  api('app:updateInfo').then(draw).catch(() => {});
+  offs.push(bus.on('update:changed', draw));
   return h('div', { class: 'row update-row' }, btn, msg);
 }
 
-function about(el) {
+function about(el, offs) {
   const credits = [['Electron', 'electronjs.org'], ['yt-dlp', 'github.com/yt-dlp/yt-dlp'], ['FFmpeg', 'ffmpeg.org'], ['Lucide icons', 'lucide.dev'], ['Inter', 'rsms.me/inter'], ['IBM Plex Sans Arabic', 'ibm.com/plex']];
   mount(el, h('div', { class: 'panel about' },
     h('img', { src: 'assets/logo-256.png', alt: '', width: 96, height: 96 }),
-    h('div', null, h('h1', null, 'ZahPlayer'), h('div', { class: 'muted' }, `${t('about.version')} ${state.version}`), h('div', { style: { marginTop: '10px' } }, updateRow()), h('p', { style: { marginTop: '10px', maxWidth: '520px' }, class: 'muted' }, t('about.text'))),
+    h('div', null, h('h1', null, 'ZahPlayer'), h('div', { class: 'muted' }, `${t('about.version')} ${state.version}`), h('div', { style: { marginTop: '10px' } }, updateRow(offs), h('a', { href: '#', class: 'whats-new', onclick: (e) => { e.preventDefault(); void showChanges(); } }, t('update.whatsNew'))), h('p', { style: { marginTop: '10px', maxWidth: '520px' }, class: 'muted' }, t('about.text'))),
   ), h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '10px' } }, t('about.credits')), h('div', { class: 'credits' }, credits.map(([n, u]) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); api('app:openExternal', `https://${u}`); } }, h('b', null, n), h('span', { class: 'faint' }, u)))),
     h('p', { class: 'hint', style: { marginTop: '12px' } }, t('about.legal'))),
   h('div', { class: 'panel team-card' },

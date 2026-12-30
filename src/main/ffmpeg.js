@@ -387,7 +387,42 @@ async function embeddedSubtitles(file, info) {
   return out;
 }
 
+// Finds pauses longer than 1.5 s. What counts as silence depends on how loud the recording is,
+// so the average level is measured first.
+const silenceCache = new Map();
+
+async function silences(file) {
+  const st = fs.statSync(file);
+  const cacheFile = path.join(dirs.subs, `${hash(`${path.resolve(file)}|${st.size}|${st.mtimeMs}|silence1`)}.json`);
+  try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* not analysed yet */ }
+  if (!silenceCache.has(file)) silenceCache.set(file, findSilences(file, cacheFile).finally(() => silenceCache.delete(file)));
+  return silenceCache.get(file);
+}
+
+async function findSilences(file, cacheFile) {
+  let mean = -20;
+  const level = await run(['-vn', '-i', file, '-map', '0:a:0', '-af', 'volumedetect', '-f', 'null', '-'], {
+    onStderrLine: (l) => { const m = /mean_volume:\s*(-?[\d.]+) dB/.exec(l); if (m) mean = Number(m[1]); },
+  }).promise;
+  if (level.code !== 0) throw new Error('Could not read the audio');
+  const noise = Math.max(-60, Math.min(-28, mean - 15));
+  const found = [];
+  let start = null;
+  const res = await run(['-vn', '-i', file, '-map', '0:a:0', '-af', `silencedetect=noise=${noise.toFixed(1)}dB:d=1.5`, '-f', 'null', '-'], {
+    onStderrLine: (l) => {
+      const a = /silence_start:\s*(-?[\d.]+)/.exec(l);
+      const b = /silence_end:\s*([\d.]+)/.exec(l);
+      if (a) start = Math.max(0, Number(a[1]));
+      if (b && start !== null) { found.push([start, Number(b[1])]); start = null; }
+    },
+  }).promise;
+  if (res.code !== 0) throw new Error('Could not read the audio');
+  fs.writeFileSync(cacheFile, JSON.stringify(found));
+  return found;
+}
+
 module.exports = {
+  silences,
   run, killAll, runCapture, probe, thumbnail, prepare, cancelPrepare, subtitlesFor, convertSubtitleFile, embeddedSubtitles, decideLevel, srtToVtt,
   normLang, isAudio,
 };

@@ -222,3 +222,38 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .team-card .who, .team-card .team, .team-card .tag { unicode-bidi: plaintext; text-align: start; }
 .credits a { display: inline-flex; align-items: baseline; gap: 8px; }
 .eng-path { direction: ltr; text-align: start; overflow-wrap: anywhere; }
+
+.study { margin-top: 24px; border-top: 1px solid var(--line); }
+.study[hidden], .study [hidden] { display: none; }
+.watch.theater .study { margin-inline: 24px; }
+.study-head { display: flex; align-items: center; gap: 22px; min-height: 48px; }
+.study-head > button { padding: 14px 0 11px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-weight: 600; cursor: pointer; }
+.study-head > button.on { color: var(--text); border-color: var(--accent); }
+.study-extra { margin-inline-start: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.study .at { flex: none; width: 64px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-variant-numeric: tabular-nums; text-align: start; direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .study .at { text-align: right; }
+.study button.at { cursor: pointer; }
+.study button.at:hover { text-decoration: underline; }
+.note { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; line-height: 1.6; max-width: 860px; }
+.note .body { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.note .del { opacity: 0; margin-block: -4px; }
+.note:hover .del, .note .del:focus-visible { opacity: 1; }
+.note .at.new { color: var(--text-faint); }
+.note-input { flex: 1; min-width: 0; padding: 0 0 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; outline: 0; background: none; color: var(--text); font: inherit; line-height: 1.6; resize: none; overflow: hidden; }
+.note-input:focus { border-color: var(--accent); }
+.lines-top { display: flex; align-items: center; gap: 12px; padding: 8px 0 10px; flex-wrap: wrap; }
+.lines-top .input { width: 300px; max-width: 100%; }
+.lines-top select { width: auto; margin-inline-start: auto; }
+.lines { position: relative; max-height: 420px; overflow-y: auto; }
+.cue { display: flex; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: none; color: var(--text-dim); font: inherit; line-height: 1.6; text-align: start; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 36px; }
+.cue .body { flex: 1; min-width: 0; text-align: start; }
+.cue:hover { background: var(--surface-2); }
+.cue.now { color: var(--text); background: var(--surface-2); }
+.cue mark { background: var(--accent); color: var(--accent-ink); border-radius: 2px; }
+.empty-line { padding: 14px 0; }
+.changes { margin: 0; padding-inline-start: 18px; line-height: 1.7; }
+.changes li + li { margin-top: 6px; }
+.change-v { margin: 18px 0 6px; }
+.change-v:first-child { margin-top: 0; }
+.whats-new { display: inline-block; margin-top: 8px; }
+html[data-theme="light"] .study .at:not(.new), html[data-theme="paper"] .study .at:not(.new) { color: color-mix(in srgb, var(--accent) 62%, #000); }

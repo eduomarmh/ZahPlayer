@@ -147,8 +147,9 @@ class Jobs extends EventEmitter {
     else if (j && j.status === 'queued') { j.status = 'paused'; this.emitUpdate(j, true); }
   }
 
-  resume(id) {
+  resume(id, { noSubtitles = false } = {}) {
     const j = this.jobs.get(id);
+    if (j && noSubtitles) j.spec = { ...j.spec, subtitles: 'none' };
     if (j && (j.status === 'paused' || j.status === 'error' || j.status === 'canceled')) {
       j.status = 'queued'; j.error = null; j.finishedAt = 0;
       this.emitUpdate(j, true);

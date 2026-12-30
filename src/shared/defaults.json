@@ -26,7 +26,8 @@
     "holdSpeed": 2,
     "holdDelay": 300,
     "dblClick": "fullscreen",
-    "holdToSpeed": true
+    "holdToSpeed": true,
+    "skipSilence": false
   },
   "download": {
     "concurrency": 2,
@@ -43,6 +44,11 @@
     "embedMetadata": true,
     "playlistIndexPrefix": true,
     "proxy": ""
+  },
+  "updates": {
+    "auto": true,
+    "engine": true,
+    "seen": ""
   },
   "ui": {
     "sidebarCollapsed": false,
@@ -86,6 +92,9 @@
     ],
     "pip": [
       "Alt+KeyP"
+    ],
+    "note": [
+      "KeyN"
     ],
     "captions": [
       "KeyC"

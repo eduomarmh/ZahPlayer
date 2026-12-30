@@ -1,9 +1,10 @@
-import { h, icon, mount, fmtTime } from '../util.js';
+import { h, icon, mount, fmtTime, iso } from '../util.js';
 import { t, langName } from '../i18n.js';
 import { state } from '../bus.js';
 import { api } from '../api.js';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4];
+const BOOST = [1, 1.5, 2, 3];
 const SLEEP = [0, 15, 30, 45, 60, 'end'];
 
 // settings gear menu
@@ -81,6 +82,9 @@ export class PlayerMenu {
     if (info && info.audio.length > 1) root.push(this.row({ ic: 'audio-lines', label: t('player.audioTrack'), value: this.audioLabel(p.audioTrack), next: 'audio' }));
     if (p.chapters.length > 1) root.push(this.row({ ic: 'list-video', label: t('player.chapters'), value: p.chapters.length, onClick: () => { this.close(); p.toggleChapters(true); } }));
     root.push(this.row({ ic: 'timer', label: t('player.sleep'), value: p.sleepMinutes ? (p.sleepMinutes === 'end' ? t('player.sleepEndShort') : `${p.sleepMinutes} ${t('common.min')}`) : t('common.off'), next: 'sleep' }));
+    root.push(this.row({ ic: 'volume-2', label: t('player.boost'), value: iso(`${p.boost * 100}%`), next: 'boost' }));
+    if (p.item?.path) root.push(this.row({ ic: 'chevrons-right', label: t('player.skipSilence'), value: state.settings.player.skipSilence ? t('common.on') : t('common.off'), onClick: () => p.toggleSilence() }));
+    root.push(this.row({ ic: 'pencil', label: t('sc.note'), onClick: () => { this.close(); p.openNote(); } }));
     root.push(this.row({ ic: 'repeat', label: t('player.loop'), value: p.loop ? t('common.on') : t('common.off'), onClick: () => p.toggleLoop() }));
 
     return {
@@ -90,6 +94,7 @@ export class PlayerMenu {
       quality: { title: t('player.quality'), items: this.qualityItems() },
       audio: { title: t('player.audioTrack'), items: this.audioItems() },
       chapters: { title: t('player.chapters'), items: this.chapterItems() },
+      boost: { title: t('player.boost'), items: BOOST.map((n) => this.row({ label: iso(`${n * 100}%`), checked: p.boost === n, onClick: () => { p.setBoost(n); this.go('root'); } })) },
       sleep: { title: t('player.sleep'), items: SLEEP.map((m) => this.row({ label: m === 0 ? t('common.off') : m === 'end' ? t('player.sleepEndShort') : `${m} ${t('common.min')}`, checked: (p.sleepMinutes || 0) === m, onClick: () => { p.setSleep(m); this.go('root'); } })) },
     };
   }

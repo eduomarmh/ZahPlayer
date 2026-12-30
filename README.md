@@ -11,6 +11,7 @@ It was written by Omar Mahmoud Hosny at Zahran Software.
 - **Folders are playlists.** Any folder in your library that contains videos shows up as a playlist and remembers where you stopped. The History page lists everything you've watched or are in the middle of.
 - **Repair** broken files, **compress** them by quality or to a target size, **convert** them (video, GIF, audio) and **trim** them (fast cut or frame-accurate).
 - The player works like YouTube's, including chapters, hover preview, speed control, subtitles, A-B loop, theater and mini player, picture in picture and screenshots.
+- **Study tools:** notes tied to a moment in the video, saved as text whenever you want them, a search over the subtitles, skipping silent parts and a volume boost for quiet recordings.
 - Arabic and English interface (full right-to-left layout), six themes and a custom accent color.
 
 ## Keyboard shortcuts
@@ -35,6 +36,7 @@ These are the defaults. All of them can be changed in Settings, Shortcuts.
 | R | Loop the video |
 | B | A-B loop |
 | Alt+P | Picture in picture |
+| N | Write a note at this moment |
 | Alt+S | Screenshot |
 | Ctrl++ / Ctrl+- / Ctrl+0 | Zoom in / out / reset in full screen (or pinch on the touchpad and move with two fingers) |
 | Home / End | Jump to the start / end |
@@ -48,7 +50,7 @@ Grab the latest installer from the [Releases page](https://github.com/eduomarmh/
 
 The installer isn't code-signed, so Windows SmartScreen may warn you on the first run. Choose "More info", then "Run anyway".
 
-Settings, About has a "Check for updates" button that tells you when a newer release is out.
+After that it keeps itself up to date: new versions download in the background (only the parts that changed) and install when you close the app. You can turn that off in Settings, General, or check by hand in Settings, About. The portable version only tells you that an update exists.
 
 ## Run from source
 
@@ -73,7 +75,7 @@ npm test
 npm run dist:win
 ```
 
-The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.5.3` builds the installer and attaches it to a release.
+The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.6.0` builds the installer and attaches it to a release. The release text and the "What's new" list in the app both come from `src/shared/changes.json`, so add an entry there for each version.
 
 ## Project layout
 

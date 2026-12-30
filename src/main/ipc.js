@@ -1,5 +1,5 @@
 'use strict';
-const { ipcMain, dialog, shell, clipboard, nativeTheme, app, net } = require('electron');
+const { ipcMain, dialog, shell, clipboard, nativeTheme, app } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -13,11 +13,12 @@ const playlist = require('./playlist');
 const { cleanPath, cleanFolder, cleanLibraryPath, isKnown, trustFolder, setJobFolders } = require('./guard');
 const { dirs } = require('./paths');
 const { setThumbar } = require('./thumbar');
+const updater = require('./updater');
 const { safeName, isMedia } = require('./util');
 
 const mediaUrl = (p) => `zah://app/media?p=${encodeURIComponent(p)}`;
 
-function registerIpc({ getWindow, takePending }) {
+function registerIpc({ getWindow, takePending, allowStream }) {
   const win = () => getWindow();
   const emit = (ch, ...a) => { const w = win(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
 
@@ -33,10 +34,10 @@ function registerIpc({ getWindow, takePending }) {
   setJobFolders(() => jobs.folders());
 
   handle('settings:get', () => ({
-    settings: settings.get(), defaults: settings.defaults, platform: process.platform, version: app.getVersion(),
+    settings: settings.get(), defaults: settings.defaults, platform: process.platform, version: app.getVersion(), firstRun: settings.isFresh(),
     locale: app.getLocale(), paths: { videos: dirs.videos, userData: dirs.data },
   }));
-  handle('settings:set', (patch) => { const s = settings.set(patch); emit('settings:changed', s); return s; });
+  handle('settings:set', (patch) => { const s = settings.set(patch); if (patch.updates) updater.schedule(); emit('settings:changed', s); return s; });
 
   handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
   handle('app:showInFolder', (raw) => {
@@ -82,19 +83,11 @@ function registerIpc({ getWindow, takePending }) {
   const paintThumbar = () => { const w = win(); if (w && !w.isDestroyed()) setThumbar(w, transport, (a) => emit('app:transport', a)); };
   handle('app:transport', (s) => { transport = s; paintThumbar(); });
   nativeTheme.on('updated', () => { if (transport?.active) paintThumbar(); });
-  handle('app:checkUpdate', async () => {
-    const res = await net.fetch('https://api.github.com/repos/eduomarmh/ZahPlayer/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
-    if (res.status === 404) return { current: app.getVersion(), latest: null, newer: false };
-    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-    const rel = await res.json();
-    const latest = String(rel.tag_name || '').replace(/^v/i, '');
-    const num = (v) => v.split('.').map((x) => Number.parseInt(x, 10) || 0);
-    const [a, b] = [num(latest), num(app.getVersion())];
-    let newer = false;
-    for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) { newer = (a[i] || 0) > (b[i] || 0); break; } }
-    const exe = (rel.assets || []).find((x) => /setup.*\.exe$/i.test(x.name));
-    return { current: app.getVersion(), latest, newer, url: rel.html_url, download: exe ? exe.browser_download_url : rel.html_url };
-  });
+  handle('app:checkUpdate', async () => { await updater.check(); return updater.info(); });
+  handle('app:updateInfo', () => updater.info());
+  handle('app:updateDownload', async () => { await updater.download(); return updater.info(); });
+  handle('app:updateInstall', () => updater.install());
+  handle('app:changes', () => updater.changes);
 
   handle('lib:scan', () => library.scan());
   handle('lib:list', (dir, sort) => library.list(cleanPath(dir), sort));
@@ -121,6 +114,17 @@ function registerIpc({ getWindow, takePending }) {
   handle('lib:describe', (paths) => library.describe(paths));
   handle('lib:isMedia', (p) => isMedia(p));
 
+  handle('lib:notes', (key) => library.getNotes(key));
+  handle('lib:setNotes', (key, list) => library.setNotes(key, list));
+  handle('lib:exportNotes', async (items, name) => {
+    const text = library.notesText(items);
+    if (!text) return null;
+    const r = await dialog.showSaveDialog(win(), { defaultPath: path.join(app.getPath('documents'), `${safeName(name, 'Notes')}.txt`), filters: [{ name: 'Text', extensions: ['txt'] }] });
+    if (r.canceled || !r.filePath) return null;
+    await fs.promises.writeFile(r.filePath, text, 'utf8');
+    return r.filePath;
+  });
+
   handle('progress:set', (file, pos, dur) => library.setProgress(file, pos, dur));
   handle('progress:get', (file) => library.getProgress(file));
   handle('progress:clear', (file) => library.clearProgress(file));
@@ -140,6 +144,7 @@ function registerIpc({ getWindow, takePending }) {
     return { id: s.id, lang: s.lang, label: s.label, url: mediaUrl(s.file), external: true };
   });
   handle('play:cancel', (file) => ff.cancelPrepare(file));
+  handle('play:silences', (file) => ff.silences(cleanPath(file)));
   handle('play:probe', (file) => ff.probe(file));
   handle('play:mediaUrl', (file) => mediaUrl(file));
 
@@ -169,13 +174,14 @@ function registerIpc({ getWindow, takePending }) {
   handle('pl:missing', (dir, url) => playlist.missing(cleanFolder(dir), String(url).trim()));
   handle('dl:stream', async (url, quality) => {
     const r = await ytdlp.streamUrl(url, quality);
+    allowStream(r.url);
     return r;
   });
 
   handle('jobs:list', () => jobs.list());
   handle('jobs:cancel', (id) => jobs.cancel(id));
   handle('jobs:pause', (id) => jobs.pause(id));
-  handle('jobs:resume', (id) => jobs.resume(id));
+  handle('jobs:resume', (id, opts) => jobs.resume(id, opts));
   handle('jobs:remove', (id) => jobs.remove(id));
   handle('jobs:clearFinished', () => jobs.clearFinished());
 

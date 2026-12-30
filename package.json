@@ -1,7 +1,7 @@
 {
   "name": "zahplayer",
   "productName": "ZahPlayer",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "A video player, downloader and media toolkit for the desktop.",
   "author": "Omar Mahmoud Hosny",
   "license": "MIT",
@@ -86,7 +86,16 @@
         }
       ]
     },
+    "publish": {
+      "provider": "github",
+      "owner": "eduomarmh",
+      "repo": "ZahPlayer"
+    },
+    "portable": {
+      "artifactName": "ZahPlayer-Portable-${version}.${ext}"
+    },
     "nsis": {
+      "artifactName": "ZahPlayer-Setup-${version}.${ext}",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
@@ -127,5 +136,7 @@
       ]
     }
   },
-  "dependencies": {}
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

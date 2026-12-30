@@ -4,6 +4,7 @@ import { state, bus } from './bus.js';
 import { setLanguage, t } from './i18n.js';
 import { shortcuts, GLOBAL_ACTIONS } from './shortcuts.js';
 import { Player } from './player/player.js';
+import { initUpdates } from './updates.js';
 import { initPlayback, next, prev, hasNext, hasPrev, peekNext, openPaths } from './playback.js';
 import { applyTheme, renderTopbar, renderSidebar, navigate } from './shell.js';
 import { modalOpen, toast } from './ui.js';
@@ -195,10 +196,11 @@ function rebuildPlayerChrome() {
   // player labels are built once, so recreate it when the language changes
   if (!player) return;
   const item = player.item; const at = player.video.currentTime; const wasPlaying = player.playing;
-  const cb = player.cb; const speed = player.userSpeed;
+  const cb = player.cb; const speed = player.userSpeed; const { boost } = player;
   player.dispose();
   player = new Player(cb);
   player.userSpeed = speed;
+  if (boost > 1) player.setBoost(boost);
   initPlayback(player, navigate);
   if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
 }
@@ -262,6 +264,7 @@ async function boot() {
   window.addEventListener('hashchange', route);
   if (!location.hash) location.hash = '#/home';
   route();
+  initUpdates(data);
   // files that were double-clicked in Explorer while the app was starting
   const waiting = await api('app:ready');
   if (waiting.length) openPaths(waiting).catch(console.error);

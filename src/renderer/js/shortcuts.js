@@ -1,7 +1,7 @@
 // Shortcut matching works on KeyboardEvent.code, so it doesn't depend on the keyboard layout.
 
 export const ACTION_GROUPS = [
-  { id: 'playback', actions: ['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'frameBack', 'frameForward', 'speedUp', 'speedDown', 'speedReset', 'seekStart', 'seekEnd', 'loop', 'abLoop', 'nextItem', 'prevItem'] },
+  { id: 'playback', actions: ['playPause', 'seekBackShort', 'seekForwardShort', 'seekBackLong', 'seekForwardLong', 'frameBack', 'frameForward', 'speedUp', 'speedDown', 'speedReset', 'seekStart', 'seekEnd', 'loop', 'abLoop', 'note', 'nextItem', 'prevItem'] },
   { id: 'audio', actions: ['volumeUp', 'volumeDown', 'mute'] },
   { id: 'view', actions: ['fullscreen', 'theater', 'miniplayer', 'pip', 'zoomIn', 'zoomOut', 'zoomReset', 'screenshot', 'stats'] },
   { id: 'subtitles', actions: ['captions', 'captionSizeUp', 'captionSizeDown'] },

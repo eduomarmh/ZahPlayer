@@ -7,9 +7,11 @@ const defaults = require('../shared/defaults.json');
 
 let store;
 let current;
+let fresh = false;
 
 function init() {
   store = new JsonStore(path.join(dirs.data, 'settings.json'), {});
+  fresh = !Object.keys(store.data).length;
   current = deepMerge(JSON.parse(JSON.stringify(defaults)), store.data);
   // keep saved bindings for known actions, defaults for the rest
   const sc = {};
@@ -38,4 +40,6 @@ function set(patch) {
 
 function flush() { store?.flush(); }
 
-module.exports = { init, get, set, flush, defaults };
+const isFresh = () => fresh;
+
+module.exports = { isFresh, init, get, set, flush, defaults };

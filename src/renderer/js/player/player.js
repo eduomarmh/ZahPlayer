@@ -1,7 +1,8 @@
 import { h, icon, fmtTime, clamp, basename, fmtBytes, fmtBitrate, throttleRaf, mount, clear, iso } from '../util.js';
 import { t, langName } from '../i18n.js';
 import { api, on } from '../api.js';
-import { state } from '../bus.js';
+import { state, bus } from '../bus.js';
+import { notes, loadNotes, addNote } from '../notes.js';
 import { toast } from '../ui.js';
 import { PlayerMenu } from './menu.js';
 
@@ -41,6 +42,9 @@ export class Player {
     this.endTimer = null;
     this.life = new AbortController();
     this.zoom = { s: 1, x: 0, y: 0 };
+    this.boost = 1;
+    this.audio = null; // web audio graph, only built when the volume goes above 100%
+    this.silences = null;
     this.ccPref = LS.get('zah.cc', null); // null = off
     this.build();
     this.bind();
@@ -56,6 +60,8 @@ export class Player {
     this.stop();
     this.life.abort();
     this.offPrepare?.();
+    this.offNotes?.();
+    void this.audio?.ctx.close();
     this.ro.disconnect();
     clearTimeout(this.sleepTimer);
     clearInterval(this.statsTimer);
@@ -76,6 +82,7 @@ export class Player {
     el.spinner = h('div', { class: 'zp-spinner' }, h('i'));
     el.flashIcon = h('div');
     el.flash = h('div', { class: 'zp-flash' }, el.flashIcon);
+    el.noteBar = h('div', { class: 'zp-note', hidden: true });
     el.hud = h('div', { class: 'zp-hud' });
     el.holdLine = h('i', { class: 'line' });
     el.holdPill = h('span', { class: 'pill' });
@@ -99,7 +106,8 @@ export class Player {
     el.pvCanvas = h('canvas', { width: 352, height: 198 });
     el.pvText = h('div', { class: 'pt' });
     el.preview = h('div', { class: 'zp-preview' }, el.pvCanvas, el.pvText);
-    el.progress = h('div', { class: 'zp-progress', role: 'slider', 'aria-label': t('player.seek') }, el.track, el.abA, el.abB, el.knob, el.preview);
+    el.noteMarks = h('div', { class: 'zp-notes' });
+    el.progress = h('div', { class: 'zp-progress', role: 'slider', 'aria-label': t('player.seek') }, el.track, el.noteMarks, el.abA, el.abB, el.knob, el.preview);
 
     // buttons
     el.prev = b('skip-back', t('player.prev') + ' (Shift+P)', '', { onclick: () => this.cb.onPrev?.() });
@@ -157,7 +165,7 @@ export class Player {
     el.mini = this.buildMini();
 
     this.root = h('div', { class: 'zp', tabindex: '-1', dataset: { state: 'paused', mode: 'default', kind: 'video', controls: '1' } },
-      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.hold, el.rl, el.rr, el.shade, el.top, el.controls, el.chapPanel, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
+      this.video, el.art, el.subs, el.spinner, el.flash, el.hud, el.noteBar, el.hold, el.rl, el.rr, el.shade, el.top, el.controls, el.chapPanel, el.menu, el.ctx, el.overlay, el.end, el.stats, el.mini);
   }
 
   buildMini() {
@@ -184,13 +192,13 @@ export class Player {
     const update = throttleRaf(() => this.updateTime());
     const { signal } = this.life;
 
-    v.addEventListener('play', () => { this.setState('playing'); this.hideEnd(); this.startLoops(); });
-    v.addEventListener('pause', () => { if (!v.ended) this.setState('paused'); this.stopLoops(); this.showControls(); this.saveProgress(); });
+    v.addEventListener('play', () => { this.setState('playing'); this.hideEnd(); this.startLoops(); void this.audio?.ctx.resume(); });
+    v.addEventListener('pause', () => { if (!v.ended) this.setState('paused'); this.stopLoops(); this.showControls(); this.saveProgress(); void this.audio?.ctx.suspend(); });
     v.addEventListener('playing', () => { this.setLoading(false); });
     v.addEventListener('waiting', () => this.setLoading(true));
     v.addEventListener('canplay', () => this.setLoading(false));
-    v.addEventListener('seeking', () => update());
-    v.addEventListener('timeupdate', () => update());
+    v.addEventListener('seeking', () => { this.keepSilence(); update(); });
+    v.addEventListener('timeupdate', () => { this.skipSilence(); update(); });
     v.addEventListener('progress', () => this.updateBuffered());
     v.addEventListener('durationchange', () => { this.buildSegments(); this.updateTime(); });
     v.addEventListener('loadedmetadata', () => { this.buildSegments(); this.updateTime(); });
@@ -277,6 +285,7 @@ export class Player {
     this.bindProgress();
     this.bindVolume();
 
+    this.offNotes = bus.on('notes:changed', () => this.paintNotes());
     this.offPrepare = on('prepare:progress', (p) => {
       if (!this.item || !this.preparing || p.file !== this.item.path) return;
       this.showCover({ busy: true, title: t('player.converting'), text: `${Math.round((p.fraction || 0) * 100)}%${p.speed ? ` · ${p.speed.toFixed(1)}×` : ''}`, fraction: p.fraction || 0, acts: [{ label: t('common.cancel'), onClick: () => this.cancelPrepare() }] });
@@ -358,6 +367,10 @@ export class Player {
     this.updateNavButtons();
     this.loadCover();
     void this.publishMedia(item);
+    void loadNotes(item);
+    this.closeNote(false);
+    this.silences = null;
+    if (cfg().skipSilence) void this.findSilences(item);
 
     let url = item.url;
     try {
@@ -387,6 +400,7 @@ export class Player {
     this.updateSubUi();
     this.buildSegments();
     this.speed = this.baseSpeed = this.userSpeed ?? (cfg().defaultSpeed || 1);
+    if (this.audio && /^https?:/.test(url)) url = `zah://app/stream?u=${encodeURIComponent(url)}`;
     this.video.src = url;
     // load() resets playbackRate to defaultPlaybackRate
     this.video.defaultPlaybackRate = this.speed;
@@ -703,6 +717,7 @@ export class Player {
     this.updateTime();
     this.updateBuffered();
     this.paintAb();
+    this.paintNotes();
   }
 
   paintSegs(kind, time) {
@@ -809,6 +824,7 @@ export class Player {
     this.saveTimer = setInterval(() => this.saveProgress(), 5000);
     // timeupdate alone (4 per second) looks jumpy on the seek bar, but it is plenty while the bar is hidden
     this.tickTimer = setInterval(() => {
+      this.skipSilence();
       if (this.scrubbing || !this.playing) return;
       if (this.root.dataset.controls === '1' || this.holdActive || this.ab.b !== null) this.updateTime();
     }, 80);
@@ -868,6 +884,7 @@ export class Player {
       case 'mute': this.toggleMute(); break;
       case 'fullscreen': this.toggleFullscreen(); break;
       case 'theater': this.toggleTheater(); break;
+      case 'note': this.openNote(); break;
       case 'zoomIn': this.zoomTo(this.zoom.s * 1.25, undefined, undefined, true); break;
       case 'zoomOut': this.zoomTo(this.zoom.s / 1.25, undefined, undefined, true); break;
       case 'zoomReset': this.resetZoom(true); break;
@@ -1016,6 +1033,108 @@ export class Player {
     this.updateVolumeUi();
   }
 
+  // The gain sits between the video and the speakers. The compressor after it keeps loud parts from crackling.
+  setBoost(n) {
+    this.boost = n;
+    if (n > 1 && !this.audio) {
+      const remote = /^https?:/.test(this.video.src);
+      const ctx = new AudioContext();
+      const src = ctx.createMediaElementSource(this.video);
+      const gain = ctx.createGain();
+      const limit = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.003, release: 0.25 });
+      src.connect(gain);
+      this.audio = { ctx, gain, limit };
+      if (remote) void this.open(this.item, { startAt: this.video.currentTime, autoplay: !this.video.paused });
+    }
+    if (this.audio) {
+      const { ctx, gain, limit } = this.audio;
+      gain.gain.value = n;
+      gain.disconnect(); limit.disconnect();
+      if (n > 1) { gain.connect(limit); limit.connect(ctx.destination); } else gain.connect(ctx.destination);
+      if (!this.video.paused) void ctx.resume();
+    }
+    this.hud(`${t('player.boost')} ${iso(`${Math.round(n * 100)}%`)}`, false, 'volume-2');
+    this.menu.refresh();
+  }
+
+  async findSilences(item) {
+    if (!item?.path) { this.hud(t('player.silenceLocal')); return; }
+    if (this.silences) return;
+    try {
+      const list = await api('play:silences', item.path);
+      if (this.item === item) this.silences = list;
+    } catch { if (this.item === item) this.hud(t('player.silenceFailed')); }
+  }
+
+  toggleSilence() {
+    const v = !cfg().skipSilence;
+    cfg().skipSilence = v;
+    void api('settings:set', { player: { skipSilence: v } });
+    this.hud(`${t('player.skipSilence')}: ${v ? t('common.on') : t('common.off')}`);
+    if (v) void this.findSilences(this.item);
+    this.menu.refresh();
+  }
+
+  silenceAt(time) {
+    const list = this.silences;
+    let lo = 0; let hi = (list?.length || 0) - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (time < list[mid][0]) hi = mid - 1; else if (time >= list[mid][1]) lo = mid + 1; else return list[mid];
+    }
+    return null;
+  }
+
+  skipSilence() {
+    const v = this.video;
+    if (!this.silences || !cfg().skipSilence || v.paused || v.seeking || this.scrubbing || this.holdActive) return;
+    const now = v.currentTime;
+    const gap = this.silenceAt(now);
+    if (!gap) { this.silenceKept = null; return; }
+    // a little air on both sides, so words aren't clipped
+    if (gap === this.silenceKept || now < gap[0] + 0.3 || now > gap[1] - 0.6) return;
+    this.silenceJump = true;
+    v.currentTime = gap[1] - 0.25;
+  }
+
+  // someone who seeks into a quiet part wants to see it, so that one is left alone
+  keepSilence() {
+    if (this.silenceJump) { this.silenceJump = false; return; }
+    this.silenceKept = this.silenceAt(this.video.currentTime);
+  }
+
+  paintNotes() {
+    const dur = this.duration;
+    mount(this.el.noteMarks, dur ? notes().map((n) => h('i', { style: { left: `${clamp(n.at / dur, 0, 1) * 100}%` } })) : null);
+  }
+
+  // quick note without leaving full screen
+  openNote() {
+    if (!this.item || !this.el.noteBar.hidden) return;
+    const at = this.video.currentTime;
+    const resume = !this.video.paused;
+    const input = h('input', { type: 'text', dir: 'auto', placeholder: t('notes.placeholder'), spellcheck: 'false', maxlength: '5000' });
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing) { if (input.value.trim()) void addNote(at, input.value); this.closeNote(true); }
+      if (e.key === 'Escape') this.closeNote(true);
+    });
+    mount(this.el.noteBar, h('span', { class: 'at' }, fmtTime(at)), input,
+      h('button', { type: 'button', class: 'zp-b', 'aria-label': t('common.cancel'), onclick: () => this.closeNote(true) }, icon('x')));
+    this.el.noteBar.hidden = false;
+    this.noteResume = resume;
+    this.video.pause();
+    input.focus();
+  }
+
+  closeNote(resume) {
+    if (this.el.noteBar.hidden) return;
+    this.el.noteBar.hidden = true;
+    clear(this.el.noteBar);
+    this.root.focus({ preventScroll: true });
+    if (resume && this.noteResume) this.video.play().catch(() => {});
+  }
+
   setVolume(v, hud = false) {
     v = clamp(Math.round(v * 100) / 100, 0, 1);
     this.video.volume = v;
@@ -1161,6 +1280,7 @@ export class Player {
   updateSubUi() {
     this.el.cc.classList.toggle('on', !!this.activeSub);
     this.el.cc.disabled = false;
+    bus.emit('player:subs');
     this.el.cc.style.opacity = this.subs.length ? '' : '.45';
     this.menu.refresh();
   }

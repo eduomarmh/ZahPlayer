@@ -100,6 +100,9 @@ export function jobCard(job, { renderReport } = {}) {
       if (j.report.errors?.length) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.report.errors.join('\n'))));
     }
     if (j.status === 'done' && j.report?.skippedSubs?.length) body.append(h('div', { class: 'muted' }, t('jobs.noSubs', { langs: iso(j.report.skippedSubs.join(', ')) })));
+    if (j.status === 'error' && j.type === 'download' && j.spec?.mode !== 'audio' && j.spec?.subtitles && j.spec.subtitles !== 'none') {
+      body.append(h('button', { class: 'btn sm', style: { alignSelf: 'flex-start' }, onclick: () => api('jobs:resume', j.id, { noSubtitles: true }) }, icon('rotate-cw', 'sm'), t('jobs.retryNoSubs')));
+    }
     if (j.status === 'error' && j.error?.detail) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.error.detail)));
 
     const a = [];

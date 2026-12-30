@@ -2,7 +2,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const INVOKE = /^(settings|app|lib|progress|play|dl|jobs|tools|deps|pl):[A-Za-z]+$/;
-const EVENTS = new Set(['jobs:update', 'jobs:removed', 'jobs:done', 'settings:changed', 'prepare:progress', 'deps:progress', 'app:open', 'app:focus', 'app:fullscreen', 'app:transport']);
+const EVENTS = new Set(['jobs:update', 'jobs:removed', 'jobs:done', 'settings:changed', 'prepare:progress', 'deps:progress', 'app:open', 'app:focus', 'app:fullscreen', 'app:transport', 'app:update']);
 
 contextBridge.exposeInMainWorld('zah', {
   platform: process.platform,

@@ -6,12 +6,15 @@ import { videoRow } from '../components.js';
 import { playIndex, currentItem, setShuffle, setLoopAll } from '../playback.js';
 import { switchEl } from '../ui.js';
 import { navigate } from '../shell.js';
+import { studyPanel } from './study.js';
 
 export async function watchView(root, _route, { player }) {
   const slot = h('div', { class: 'player-slot' });
   const info = h('div', { class: 'watch-info' });
   const queue = h('aside', { class: 'watch-queue' });
-  const layout = h('div', { class: 'watch' }, h('div', { class: 'watch-main' }, slot, info), queue);
+  const study = studyPanel(player);
+  const details = h('div', { class: 'watch-info' });
+  const layout = h('div', { class: 'watch' }, h('div', { class: 'watch-main' }, slot, info, study.el, details), queue);
   mount(root, layout);
   player.mount(slot);
   player.setMini(false);
@@ -59,7 +62,8 @@ export async function watchView(root, _route, { player }) {
     mount(info,
       h('h1', { dir: 'auto', class: 'watch-title' }, it.name),
       h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: '10px' } }, chips),
-      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '16px' } }, acts),
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '16px' } }, acts));
+    mount(details,
       rows.length ? h('div', { class: 'panel details' }, h('h3', { style: { marginBottom: '10px' } }, t('watch.details')), ...rows) : null);
   };
 
@@ -90,8 +94,8 @@ export async function watchView(root, _route, { player }) {
     if (moved) requestAnimationFrame(() => listEl.querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
   };
 
-  const refresh = () => { renderInfo(); renderQueue(); player.updateNavButtons(); };
+  const refresh = () => { renderInfo(); study.refresh(); renderQueue(); player.updateNavButtons(); };
   refresh();
   const offs = [bus.on('queue:changed', refresh), bus.on('player:mode', applyMode)];
-  return () => offs.forEach((f) => f());
+  return () => { study.dispose(); offs.forEach((f) => f()); };
 }

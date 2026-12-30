@@ -226,3 +226,10 @@ html[dir="rtl"] .zp-chaps { direction: rtl; }
 .zp-zoom .zp-b svg { width: 18px; height: 18px; }
 .zp-zoom .pct { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; height: 38px; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 .zp-zoom .pct:hover { color: var(--accent); }
+
+.zp-notes { position: absolute; inset: 0; pointer-events: none; }
+.zp-notes i { position: absolute; top: 50%; width: 4px; height: 4px; margin: -9px 0 0 -2px; border-radius: 50%; background: #fff; }
+.zp-note { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 12px; width: min(560px, calc(100% - 32px)); padding-inline: 16px 4px; height: 48px; border-radius: 6px; background: rgba(20,20,22,.94); }
+.zp-note[hidden] { display: none; }
+.zp-note .at { color: var(--accent); font-variant-numeric: tabular-nums; }
+.zp-note input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 15px; }

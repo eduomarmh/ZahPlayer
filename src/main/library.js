@@ -11,13 +11,15 @@ const { isMedia, isVideo, extOf, naturalCompare, hash, safeName } = require('./u
 
 let progressStore;
 let metaStore;
+let notesStore;
 
 function init() {
   progressStore = new JsonStore(path.join(dirs.data, 'progress.json'), {});
   metaStore = new JsonStore(path.join(dirs.data, 'meta.json'), {});
+  notesStore = new JsonStore(path.join(dirs.data, 'notes.json'), {});
 }
 
-function flush() { progressStore?.flush(); metaStore?.flush(); }
+function flush() { progressStore?.flush(); metaStore?.flush(); notesStore?.flush(); }
 
 const IGNORE_DIR = /^(\.|\$|node_modules$|System Volume Information$|@eaDir$)/i;
 
@@ -229,6 +231,7 @@ function rename(target, newName) {
     fs.renameSync(target, dest);
     moveKeys(progressStore, target, dest);
     moveKeys(metaStore, target, dest);
+    moveKeys(notesStore, target, dest);
     const s = settings.get();
     const follow = (p) => (p === target || p.startsWith(target + path.sep) ? dest + p.slice(target.length) : p);
     const roots = s.libraryRoots.map(follow);
@@ -251,6 +254,8 @@ function rename(target, newName) {
   }
   const pr = progressStore.get(target);
   if (pr) { progressStore.set(dest, pr); progressStore.delete(target); }
+  const notes = notesStore.get(target);
+  if (notes && dest !== target) { notesStore.set(dest, notes); notesStore.delete(target); }
   return dest;
 }
 
@@ -321,7 +326,36 @@ function describe(files) {
   });
 }
 
+// notes are kept per file: [{ id, at, text }], at is the second in the video
+const getNotes = (key) => notesStore.get(String(key), []);
+
+function setNotes(key, list) {
+  const clean = [].concat(list || [])
+    .filter((n) => n && String(n.text || '').trim() && Number.isFinite(Number(n.at)))
+    .map((n) => ({ id: String(n.id), at: Math.max(0, Number(n.at)), text: String(n.text).trim().slice(0, 5000) }))
+    .sort((a, b) => a.at - b.at);
+  if (clean.length) notesStore.set(String(key), clean); else notesStore.delete(String(key));
+  return clean;
+}
+
+const clock = (s) => {
+  const n = Math.floor(s);
+  const two = (x) => String(x).padStart(2, '0');
+  return `${n >= 3600 ? `${Math.floor(n / 3600)}:` : ''}${two(Math.floor(n / 60) % 60)}:${two(n % 60)}`;
+};
+
+// items: [{ key, name }] in playlist order; videos without notes are left out
+function notesText(items) {
+  const parts = [];
+  for (const it of [].concat(items || [])) {
+    const notes = getNotes(it.key);
+    if (notes.length) parts.push(`${it.name}\n\n${notes.map((n) => `${clock(n.at)}  ${n.text.replace(/\n/g, '\n      ')}`).join('\n')}\n`);
+  }
+  return parts.join('\n\n').replace(/\n/g, process.platform === 'win32' ? '\r\n' : '\n');
+}
+
 module.exports = {
+  getNotes, setNotes, notesText,
   isFolder,
   history, removeHistory, clearHistory,
   init, flush, scan, list, search, recent, continueWatching, cardInfo, setProgress, getProgress, clearProgress,

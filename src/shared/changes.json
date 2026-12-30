@@ -1,0 +1,30 @@
+{
+  "1.6.0": {
+    "en": [
+      "The app updates itself now and shows what changed. You can turn that off in Settings, General.",
+      "A notice when a newer yt-dlp is out, with an update button.",
+      "Notes: press N while watching to write one at that moment. Click its time to go back to it, or save them all as a text file.",
+      "Search the subtitles of a video and jump to where a word was said.",
+      "Skip silence, from the gear menu of the player.",
+      "Volume up to 300% for quiet recordings, also in the gear menu.",
+      "Failed downloads can be retried without subtitles."
+    ],
+    "ar": [
+      "يحدث البرنامج نفسه تلقائيا ويعرض ما تغير. يمكن إيقاف ذلك من الإعدادات ثم عام.",
+      "تنبيه عند صدور إصدار أحدث من yt-dlp مع زر للتحديث.",
+      "الملاحظات: اضغط N أثناء المشاهدة لكتابة ملاحظة عند تلك اللحظة. اضغط على وقتها للعودة إليها، أو احفظها كلها في ملف نصي.",
+      "البحث في ترجمة الفيديو والانتقال إلى موضع الكلمة.",
+      "تخطي الصمت من قائمة الترس في المشغل.",
+      "رفع الصوت حتى 300% للتسجيلات المنخفضة من القائمة نفسها.",
+      "إعادة محاولة التحميل الفاشل بدون ترجمة."
+    ]
+  },
+  "1.5.3": {
+    "en": ["A subtitle the site refuses to send no longer stops the video download."],
+    "ar": ["لم تعد الترجمة التي يرفض الموقع إرسالها توقف تحميل الفيديو."]
+  },
+  "1.5.0": {
+    "en": ["Pinch to zoom in full screen.", "Quick skips add up on screen: 10, 20, 30 seconds."],
+    "ar": ["تكبير الصورة بإصبعين في وضع ملء الشاشة.", "تتجمع مدة التخطي المتتالي على الشاشة: 10 ثم 20 ثم 30 ثانية."]
+  }
+}

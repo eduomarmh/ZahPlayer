@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, protocol, session, shell, Notification, nativeTheme } = require('electron');
+const { app, BrowserWindow, Menu, protocol, session, shell, Notification, nativeTheme, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { Readable } = require('node:stream');
@@ -11,6 +11,7 @@ const jobs = require('./jobs');
 const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const { registerIpc } = require('./ipc');
+const updater = require('./updater');
 const { mimeOf, isMedia, isSub, extOf, IMAGE_EXT } = require('./util');
 const { dirs } = require('./paths');
 
@@ -81,6 +82,20 @@ async function serveMedia(req, file) {
   return new Response(Readable.toWeb(stream), { status, headers });
 }
 
+// Sound from another site can't go through the volume booster, so a boosted stream is fetched here instead.
+// Only addresses yt-dlp gave us are let through.
+const streams = new Set();
+const allowStream = (url) => { if (streams.size > 50) streams.clear(); streams.add(url); };
+
+async function serveStream(req, url) {
+  if (!streams.has(url)) return new Response('Forbidden', { status: 403 });
+  const range = req.headers.get('range');
+  const res = await net.fetch(url, { headers: range ? { Range: range } : {}, signal: req.signal });
+  const headers = { 'Cache-Control': 'no-store' };
+  for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges']) if (res.headers.get(k)) headers[k] = res.headers.get(k);
+  return new Response(res.body, { status: res.status, headers });
+}
+
 async function serveUi(pathname) {
   const rel = decodeURIComponent(pathname.replace(/^\/ui\//, '')) || 'index.html';
   const full = path.normalize(path.join(UI_DIR, rel));
@@ -95,6 +110,7 @@ function registerProtocol() {
   protocol.handle('zah', async (req) => {
     const u = new URL(req.url);
     if (u.pathname === '/media') return serveMedia(req, u.searchParams.get('p'));
+    if (u.pathname === '/stream') return serveStream(req, u.searchParams.get('u'));
     if (u.pathname.startsWith('/ui/')) return serveUi(u.pathname);
     return new Response('Not found', { status: 404 });
   });
@@ -161,6 +177,7 @@ if (app.requestSingleInstanceLock()) {
     registerProtocol();
     registerIpc({
       getWindow: () => win,
+      allowStream,
       // the UI asks for these once it is able to open files
       takePending: () => { rendererReady = true; const p = pendingOpen; pendingOpen = []; return p; },
     });
@@ -173,6 +190,7 @@ if (app.requestSingleInstanceLock()) {
     pendingOpen = argsToPaths(process.argv.slice(isDev ? 2 : 1));
     createWindow();
     wireJobs();
+    updater.start(send);
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
 
