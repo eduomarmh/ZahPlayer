@@ -73,7 +73,7 @@ npm test
 npm run dist:win
 ```
 
-The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.5.2` builds the installer and attaches it to a release.
+The output goes to `dist/`. The same build runs on GitHub Actions: pushing a tag like `v1.5.3` builds the installer and attaches it to a release.
 
 ## Project layout
 

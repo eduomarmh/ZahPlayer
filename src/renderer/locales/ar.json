@@ -291,6 +291,7 @@
  "missing.started": "بدأ تحميل {n} فيديو ناقصة",
  "missing.started.one": "بدأ تحميل فيديو ناقص واحد",
  "missing.failed": "تعذر فحص القائمة",
+ "jobs.noSubs": "تم تحميل الفيديو بدون هذه الترجمات لأن الموقع رفض إرسالها: {langs}",
  "jobs.partial": "فشل تحميل {n} فيديو",
  "jobs.partial.one": "فشل تحميل فيديو واحد",
  "jobs.failed": "فشل",

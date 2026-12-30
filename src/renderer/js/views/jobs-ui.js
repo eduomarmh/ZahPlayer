@@ -1,4 +1,4 @@
-import { h, icon, mount, fmtBytes, fmtTime, dirname, basename } from '../util.js';
+import { h, icon, mount, fmtBytes, fmtTime, dirname, basename, iso } from '../util.js';
 import { t } from '../i18n.js';
 import { api } from '../api.js';
 import { state, bus } from '../bus.js';
@@ -99,6 +99,7 @@ export function jobCard(job, { renderReport } = {}) {
         j.folder ? h('button', { class: 'btn sm', onclick: () => downloadMissing(j.folder) }, icon('download', 'sm'), t('missing.button')) : null));
       if (j.report.errors?.length) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.report.errors.join('\n'))));
     }
+    if (j.status === 'done' && j.report?.skippedSubs?.length) body.append(h('div', { class: 'muted' }, t('jobs.noSubs', { langs: iso(j.report.skippedSubs.join(', ')) })));
     if (j.status === 'error' && j.error?.detail) body.append(h('details', null, h('summary', { class: 'faint', style: { cursor: 'pointer' } }, t('common.details')), h('pre', { class: 'mono faint', style: { whiteSpace: 'pre-wrap', userSelect: 'text', margin: '6px 0 0' } }, j.error.detail)));
 
     const a = [];

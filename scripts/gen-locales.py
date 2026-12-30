@@ -301,6 +301,7 @@ T = {
 "missing.started": ("Downloading {n} missing videos", "بدأ تحميل {n} فيديو ناقصة"),
 "missing.started.one": ("Downloading 1 missing video", "بدأ تحميل فيديو ناقص واحد"),
 "missing.failed": ("Could not check the playlist", "تعذر فحص القائمة"),
+"jobs.noSubs": ("Video downloaded without these subtitles because the site refused them: {langs}", "تم تحميل الفيديو بدون هذه الترجمات لأن الموقع رفض إرسالها: {langs}"),
 "jobs.partial": ("{n} videos failed", "فشل تحميل {n} فيديو"),
 "jobs.partial.one": ("1 video failed", "فشل تحميل فيديو واحد"),
 "jobs.failed": ("Failed", "فشل"),

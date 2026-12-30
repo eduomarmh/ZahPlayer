@@ -291,6 +291,7 @@
  "missing.started": "Downloading {n} missing videos",
  "missing.started.one": "Downloading 1 missing video",
  "missing.failed": "Could not check the playlist",
+ "jobs.noSubs": "Video downloaded without these subtitles because the site refused them: {langs}",
  "jobs.partial": "{n} videos failed",
  "jobs.partial.one": "1 video failed",
  "jobs.failed": "Failed",

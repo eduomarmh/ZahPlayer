@@ -168,7 +168,7 @@ function buildDownloadArgs(spec, printFile) {
   if (!isAudio) a.push('--embed-chapters');
 
   if (!isAudio && spec.subtitles && spec.subtitles !== 'none') {
-    a.push('--write-subs', '--write-auto-subs', '--sub-langs', spec.subtitleLangs || 'ar,en', '--sub-format', 'vtt/srt/best');
+    a.push('--sleep-subtitles', '2', '--write-subs', '--write-auto-subs', '--sub-langs', spec.subtitleLangs || 'ar,en', '--sub-format', 'vtt/srt/best');
     if (spec.subtitles === 'embed') a.push('--embed-subs'); else a.push('--convert-subs', 'srt');
   }
 
@@ -332,6 +332,7 @@ function downloadOnce(spec, ctx) {
         const e = new Error(msg);
         e.code = classify(errLines.join('\n'));
         e.detail = errLines.slice(-6).join('\n');
+        e.badSubs = [...new Set(errLines.flatMap((l) => l.match(/unable to download video subtitles for '([^']+)'/i)?.[1] || []))];
         // old yt-dlp builds don't know --js-runtimes, retry without it
         if (/no such option: --js-runtimes/i.test(errLines.join('\n'))) { state.noJs = true; e.code = 'RETRY_NO_JS'; }
         return reject(e);
@@ -341,6 +342,26 @@ function downloadOnce(spec, ctx) {
   });
 }
 
+
+// YouTube often answers 429 for one subtitle language and yt-dlp then gives up on the whole video.
+// Drop the language that failed and go on, the video matters more.
+async function downloadLessSubs(spec, ctx) {
+  const skipped = [];
+  let cur = spec;
+  for (let i = 0; ; i++) {
+    try {
+      const res = await downloadOnce(cur, ctx);
+      return skipped.length ? { ...res, report: { skippedSubs: skipped } } : res;
+    } catch (err) {
+      if (!err.badSubs?.length || cur.subtitles === 'none' || i > 4) throw err;
+      skipped.push(...err.badSubs.filter((l) => !skipped.includes(l)));
+      const all = String(cur.subtitleLangs || 'ar,en').split(',').map((l) => l.trim()).filter(Boolean);
+      const left = all.filter((l) => !err.badSubs.includes(l));
+      cur = left.length && left.length < all.length ? { ...cur, subtitleLangs: left.join(',') } : { ...cur, subtitles: 'none' };
+      ctx.update({ phase: 'downloading', detail: '', progress: 0, speed: '', eta: null });
+    }
+  }
+}
 
 const indexOfFile = (f) => { const m = path.basename(f).match(/^(\d+)\s-\s/); return m ? Number(m[1]) : 0; };
 
@@ -354,15 +375,15 @@ async function download(spec, ctx) {
   const hasExtras = (spec.mode !== 'audio' && spec.subtitles && spec.subtitles !== 'none') || spec.embedThumbnail;
   ctx.items = seedItems(spec);
   if (ctx.items) ctx.update({ items: ctx.items });
+  if (!expected.length) return downloadLessSubs(spec, ctx);
+
   let first;
   let firstErr = null;
   try { first = await downloadOnce(spec, ctx); } catch (err) {
-    if (['PAUSED', 'CANCELLED', 'RETRY_NO_JS', 'NOT_ALLOWED'].includes(err.code) || !expected.length || !hasExtras) throw err;
+    if (['PAUSED', 'CANCELLED', 'RETRY_NO_JS', 'NOT_ALLOWED'].includes(err.code) || !hasExtras) throw err;
     firstErr = err;
     first = { output: '', outputs: [], folder: spec.outputDir, partial: true, errors: [`ERROR: ${err.message}`] };
   }
-  if (!expected.length) return first;
-
   let outputs = first.outputs;
   let errors = first.errors || [];
   let missing = expected.filter((i) => !new Set(outputs.map(indexOfFile)).has(i));
