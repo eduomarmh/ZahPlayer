@@ -34,7 +34,7 @@ export async function homeView(root) {
     if (!alive) return;
     const pls = state.library.playlists;
     const quick = h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '10px' } },
-      h('button', { class: 'btn primary', onclick: async () => { const f = await api('app:pickFiles'); if (f.length) openPaths(f); } }, icon('file-video', 'sm'), t('home.openFiles')),
+      h('button', { class: 'btn primary', onclick: async () => { const f = await api('app:pickFiles'); if (f.length) await openPaths(f); } }, icon('file-video', 'sm'), t('home.openFiles')),
       h('button', { class: 'btn', onclick: openFolderAndOffer }, icon('folder-open', 'sm'), t('home.openFolder')),
       h('button', { class: 'btn', onclick: pasteLinkDialog }, icon('link', 'sm'), t('home.pasteLink')),
       h('button', { class: 'btn ghost', onclick: () => navigate('#/tools') }, icon('wrench', 'sm'), t('nav.tools')));
@@ -44,7 +44,7 @@ export async function homeView(root) {
     if (!recent.length && !pls.length) {
       nodes.push(emptyState({ ic: 'film', title: t('home.emptyTitle'), text: t('home.emptyText'), actions: [
         h('button', { class: 'btn primary lg', onclick: pasteLinkDialog }, icon('link', 'sm'), t('home.pasteLink')),
-        h('button', { class: 'btn lg', onclick: async () => { const f = await api('app:pickFiles'); if (f.length) openPaths(f); } }, icon('file-video', 'sm'), t('home.openFiles'))] }));
+        h('button', { class: 'btn lg', onclick: async () => { const f = await api('app:pickFiles'); if (f.length) await openPaths(f); } }, icon('file-video', 'sm'), t('home.openFiles'))] }));
     }
     if (cont.length) {
       nodes.push(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, t('home.continue'))),

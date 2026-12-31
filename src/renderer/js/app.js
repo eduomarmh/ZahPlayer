@@ -141,7 +141,7 @@ function onKeyUp(e) { if (e.code === 'Space') player.spaceUp(); }
 
 function toggleSidebar() {
   const v = !state.settings.ui.sidebarCollapsed;
-  api('settings:set', { ui: { sidebarCollapsed: v } });
+  void api('settings:set', { ui: { sidebarCollapsed: v } });
   state.settings.ui.sidebarCollapsed = v;
   $('#app').dataset.side = state.route.name === 'watch' || v ? 'min' : 'full';
 }
@@ -185,9 +185,9 @@ async function applySettings(s, { rerender = false } = {}) {
     await setLanguage(s.language, state.locale);
     renderTopbar({ onToggleSidebar: toggleSidebar });
     rebuildPlayerChrome();
-    route();
+    void route();
   } else if (prev.libraryRoots.join('|') !== s.libraryRoots.join('|') || prev.downloadDir !== s.downloadDir) {
-    refreshLibrary();
+    void refreshLibrary();
   }
   bus.emit('settings:changed', s);
 }
@@ -202,7 +202,7 @@ function rebuildPlayerChrome() {
   player.userSpeed = speed;
   if (boost > 1) player.setBoost(boost);
   initPlayback(player, navigate);
-  if (item) player.open(item, { startAt: at, autoplay: wasPlaying });
+  if (item) void player.open(item, { startAt: at, autoplay: wasPlaying });
 }
 
 // state of the buttons under the taskbar preview
@@ -263,7 +263,7 @@ async function boot() {
   setupDrop();
   window.addEventListener('hashchange', route);
   if (!location.hash) location.hash = '#/home';
-  route();
+  void route();
   initUpdates(data);
   // files that were double-clicked in Explorer while the app was starting
   const waiting = await api('app:ready');

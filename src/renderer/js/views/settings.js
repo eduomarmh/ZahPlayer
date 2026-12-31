@@ -254,7 +254,7 @@ function about(el, offs) {
   mount(el, h('div', { class: 'panel about' },
     h('img', { src: 'assets/logo-256.png', alt: '', width: 96, height: 96 }),
     h('div', null, h('h1', null, 'ZahPlayer'), h('div', { class: 'muted' }, `${t('about.version')} ${state.version}`), h('div', { style: { marginTop: '10px' } }, updateRow(offs), h('a', { href: '#', class: 'whats-new', onclick: (e) => { e.preventDefault(); void showChanges(); } }, t('update.whatsNew'))), h('p', { style: { marginTop: '10px', maxWidth: '520px' }, class: 'muted' }, t('about.text'))),
-  ), h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '10px' } }, t('about.credits')), h('div', { class: 'credits' }, credits.map(([n, u]) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); api('app:openExternal', `https://${u}`); } }, h('b', null, n), h('span', { class: 'faint' }, u)))),
+  ), h('div', { class: 'panel' }, h('h3', { style: { marginBottom: '10px' } }, t('about.credits')), h('div', { class: 'credits' }, credits.map(([n, u]) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); void api('app:openExternal', `https://${u}`); } }, h('b', null, n), h('span', { class: 'faint' }, u)))),
     h('p', { class: 'hint', style: { marginTop: '12px' } }, t('about.legal'))),
   h('div', { class: 'panel team-card' },
     h('img', { src: 'assets/zahran-logo.png', alt: 'Zahran Software', width: 72, height: 72 }),

@@ -70,7 +70,7 @@ function picker(ctx, { redraw }) {
         h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
           i ? [i.video ? h('span', { class: 'chip accent' }, `${i.video.width}×${i.video.height}`) : null, i.video ? h('span', { class: 'chip' }, String(i.video.codec).toUpperCase()) : null,
             i.audio[0] ? h('span', { class: 'chip' }, String(i.audio[0].codec).toUpperCase()) : null, h('span', { class: 'chip' }, fmtBytes(i.size)), h('span', { class: 'chip' }, fmtTime(i.duration))] : null)),
-      h('button', { class: 'btn sm ghost', onclick: (e) => { e.stopPropagation(); choose(); } }, t('common.change')));
+      h('button', { class: 'btn sm ghost', onclick: (e) => { e.stopPropagation(); void choose(); } }, t('common.change')));
   }
   return zone;
 }

@@ -365,7 +365,7 @@ export class Player {
     this.buildSegments();
     this.updateTime();
     this.updateNavButtons();
-    this.loadCover();
+    void this.loadCover();
     void this.publishMedia(item);
     void loadNotes(item);
     this.closeNote(false);
@@ -473,7 +473,7 @@ export class Player {
     if (item.path && this.level < 2 && cfg().transcodeUnsupported) {
       const next = this.level + 1;
       const at = this.video.currentTime || 0;
-      this.open(item, { autoplay: true, startAt: at, minLevel: next });
+      void this.open(item, { autoplay: true, startAt: at, minLevel: next });
       return;
     }
     this.setLoading(false);
@@ -882,18 +882,18 @@ export class Player {
       case 'volumeUp': this.setVolume(v.volume + c.volumeStep / 100, true); break;
       case 'volumeDown': this.setVolume(v.volume - c.volumeStep / 100, true); break;
       case 'mute': this.toggleMute(); break;
-      case 'fullscreen': this.toggleFullscreen(); break;
+      case 'fullscreen': void this.toggleFullscreen(); break;
       case 'theater': this.toggleTheater(); break;
       case 'note': this.openNote(); break;
       case 'zoomIn': this.zoomTo(this.zoom.s * 1.25, undefined, undefined, true); break;
       case 'zoomOut': this.zoomTo(this.zoom.s / 1.25, undefined, undefined, true); break;
       case 'zoomReset': this.resetZoom(true); break;
       case 'miniplayer': this.cb.onMiniToggle?.(); break;
-      case 'pip': this.togglePip(); break;
+      case 'pip': void this.togglePip(); break;
       case 'captions': this.toggleCaptions(); break;
       case 'captionSizeUp': this.changeSubSize(10); break;
       case 'captionSizeDown': this.changeSubSize(-10); break;
-      case 'screenshot': this.screenshot(); break;
+      case 'screenshot': void this.screenshot(); break;
       case 'stats': this.toggleStats(); break;
       default:
         if (/^jump\d$/.test(action)) { const n = Number(action.slice(4)); v.currentTime = this.duration * (n / 10); this.hud(`${n * 10}%`); } else return false;
@@ -1219,7 +1219,7 @@ export class Player {
 
   changeSubSize(delta) {
     const v = clamp((cfg().subtitleSize || 100) + delta, 50, 300);
-    api('settings:set', { player: { subtitleSize: v } });
+    void api('settings:set', { player: { subtitleSize: v } });
     cfg().subtitleSize = v;
     this.updateSubStyle();
     this.hud(`${t('player.subSize')} ${v}%`);
@@ -1365,7 +1365,7 @@ export class Player {
       row('camera', t('player.screenshot'), () => this.screenshot()),
       row('activity', t('player.stats'), () => this.toggleStats()),
       it.path ? row('folder-open', t('common.showInFolder'), () => api('app:showInFolder', it.path)) : null,
-      row('copy', it.path ? t('player.copyPath') : t('player.copyUrl'), () => { api('app:writeClipboard', it.path || it.sourceUrl || it.url); toast({ title: t('common.copied'), kind: 'ok', timeout: 1800 }); }));
+      row('copy', it.path ? t('player.copyPath') : t('player.copyUrl'), async () => { await api('app:writeClipboard', it.path || it.sourceUrl || it.url); toast({ title: t('common.copied'), kind: 'ok', timeout: 1800 }); }));
     const r = this.root.getBoundingClientRect();
     ctx.classList.add('on');
     const x = clamp(e.clientX - r.left, 8, r.width - ctx.offsetWidth - 8);

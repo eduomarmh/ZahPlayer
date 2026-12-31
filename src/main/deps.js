@@ -109,7 +109,7 @@ async function installYtdlp(onProgress) {
       const expected = line && line.trim().split(/\s+/)[0].toLowerCase();
       if (expected && expected !== (await sha256(tmp))) throw new Error('Checksum mismatch for yt-dlp download');
     }
-    if (!isWin) fs.chmodSync(tmp, 0o755);
+    if (!isWin) fs.chmodSync(tmp, 0o700);
     fs.renameSync(tmp, dest);
   } catch (err) {
     fs.rmSync(tmp, { force: true });
@@ -135,7 +135,7 @@ async function installFfmpeg(onProgress) {
   const tmp = await download(ffmpegGzUrl(), dest, onProgress);
   try {
     await pipeline(fs.createReadStream(tmp), zlib.createGunzip(), fs.createWriteStream(dest + '.part'));
-    if (!isWin) fs.chmodSync(dest + '.part', 0o755);
+    if (!isWin) fs.chmodSync(dest + '.part', 0o700);
     fs.renameSync(dest + '.part', dest);
   } finally {
     fs.rmSync(tmp, { force: true });

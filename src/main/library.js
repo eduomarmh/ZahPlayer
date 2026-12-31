@@ -219,8 +219,8 @@ function uniquePath(dir, base, ext = '') {
   return p;
 }
 
-function createPlaylist(name, parent) {
-  const base = parent || settings.get().libraryRoots[0] || dirs.defaultLibrary;
+function createPlaylist(name) {
+  const base = settings.get().libraryRoots[0] || dirs.defaultLibrary;
   const p = uniquePath(base, safeName(name, 'New playlist'));
   fs.mkdirSync(p, { recursive: true });
   return p;

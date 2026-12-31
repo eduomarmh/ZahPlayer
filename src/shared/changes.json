@@ -1,4 +1,8 @@
 {
+  "1.6.2": {
+    "en": ["Stricter checks on the files and folders the app is asked to open."],
+    "ar": ["فحص أدق للملفات والمجلدات التي يطلب من البرنامج فتحها."]
+  },
   "1.6.1": {
     "en": ["A single video you download now shows up on its own in the library, not inside a playlist."],
     "ar": ["يظهر الفيديو المنفرد بعد تحميله وحده في المكتبة وليس داخل قائمة تشغيل."]

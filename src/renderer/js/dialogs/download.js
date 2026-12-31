@@ -27,7 +27,7 @@ export function openDownloadDialog(url) {
     const bar = h('div', { class: 'progress', hidden: true }, h('i', { style: { width: '0%' } }));
     const btn = h('button', { class: 'btn primary', onclick: async () => {
       btn.disabled = true; bar.hidden = false;
-      try { await installEngine('ytdlp', (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); start(); } catch (e) { btn.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
+      try { await installEngine('ytdlp', (f) => { bar.firstChild.style.width = `${Math.round(f * 100)}%`; }); void start(); } catch (e) { btn.disabled = false; bar.hidden = true; toast({ title: t('engines.installFailed'), text: e.message, kind: 'err' }); }
     } }, icon('download', 'sm'), t('engines.installYtdlp'));
     set(h('div', { class: 'empty', style: { padding: '28px 8px' } }, h('div', { class: 'art' }, icon('package')), h('h2', null, t('engines.ytdlpTitle')), h('p', null, t('engines.ytdlpText')), btn, bar));
   };
@@ -187,7 +187,7 @@ export function openDownloadDialog(url) {
         itemInfo: isPl ? info.entries.filter((e) => selected.has(e.index)).map((e) => ({ index: e.index, title: e.title, duration: e.duration })) : null,
       };
       await api('dl:start', spec);
-      api('settings:set', { download: { mode: opts.mode, videoQuality: opts.quality, videoContainer: opts.container, audioFormat: opts.audioFormat, audioBitrate: opts.audioBitrate, subtitles: opts.subtitles, subtitleLangs: opts.subtitleLangs, embedThumbnail: opts.embedThumbnail, embedMetadata: opts.embedMetadata, playlistIndexPrefix: opts.indexPrefix } });
+      void api('settings:set', { download: { mode: opts.mode, videoQuality: opts.quality, videoContainer: opts.container, audioFormat: opts.audioFormat, audioBitrate: opts.audioBitrate, subtitles: opts.subtitles, subtitleLangs: opts.subtitleLangs, embedThumbnail: opts.embedThumbnail, embedMetadata: opts.embedMetadata, playlistIndexPrefix: opts.indexPrefix } });
       toast({ title: t('dl.added'), text: info.title, kind: 'ok', action: { label: t('dl.viewQueue'), onClick: () => { location.hash = '#/downloads'; } } });
       m.close();
     } }, icon('download', 'sm'), isPl ? t('dl.downloadN', { n: selected.size }) : t('dl.download'));
@@ -197,6 +197,6 @@ export function openDownloadDialog(url) {
     estimate();
   }
 
-  start();
+  void start();
   void clear;
 }

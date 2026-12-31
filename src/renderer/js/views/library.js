@@ -26,7 +26,7 @@ export async function libraryView(root) {
     if (sort === 'date') singles.sort((a, b) => b.mtime - a.mtime);
     else if (sort === 'size') singles.sort((a, b) => b.size - a.size);
     else singles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    const sel = selectEl([{ value: 'name', label: t('sort.name') }, { value: 'date', label: t('sort.date') }, { value: 'size', label: t('sort.size') }, { value: 'count', label: t('sort.count') }], sort, (v) => { sort = v; api('settings:set', { ui: { librarySort: v === 'count' ? 'name' : v } }); render(); });
+    const sel = selectEl([{ value: 'name', label: t('sort.name') }, { value: 'date', label: t('sort.date') }, { value: 'size', label: t('sort.size') }, { value: 'count', label: t('sort.count') }], sort, (v) => { sort = v; void api('settings:set', { ui: { librarySort: v === 'count' ? 'name' : v } }); render(); });
     sel.style.width = '170px';
     const head = h('div', { class: 'view-head' },
       h('div', null, h('h1', null, t('nav.library')), h('div', { class: 'sub' }, [singles.length ? t('library.videosCount', { n: singles.length }) : null, t('library.subtitle', { n: pls.length })].filter(Boolean).join(' · '))),
@@ -37,7 +37,7 @@ export async function libraryView(root) {
         } }, icon('folder-plus', 'sm'), t('library.newPlaylist')),
         h('button', { class: 'btn', onclick: async () => {
           const dir = await api('app:pickFolder');
-          if (dir && !state.settings.libraryRoots.includes(dir)) api('settings:set', { libraryRoots: [...state.settings.libraryRoots, dir] });
+          if (dir && !state.settings.libraryRoots.includes(dir)) await api('settings:set', { libraryRoots: [...state.settings.libraryRoots, dir] });
         } }, icon('folder-open', 'sm'), t('library.addFolder'))));
     if (!pls.length && !singles.length) {
       mount(view, head, emptyState({ ic: 'folder', title: t('library.emptyTitle'), text: t('library.emptyText'), actions: [h('button', { class: 'btn primary', onclick: pasteLinkDialog }, icon('link', 'sm'), t('home.pasteLink'))] }));
@@ -98,13 +98,13 @@ export async function playlistView(root, route) {
           const kill = toast({ title: t('library.copying'), timeout: 0 });
           try { await api('lib:addFiles', dir, files, false); } catch (e) { toast({ title: t('common.error'), text: e.message, kind: 'err' }); return; } finally { kill(); }
           toast({ title: t('library.filesAdded', { n: files.length }), kind: 'ok' });
-          render(); bus.emit('library:changed');
+          void render(); bus.emit('library:changed');
         } }, icon('file-plus', 'sm'), t('library.addFiles'))));
 
-    const sel = selectEl([{ value: 'name', label: t('sort.name') }, { value: 'date', label: t('sort.date') }, { value: 'size', label: t('sort.size') }, { value: 'duration', label: t('sort.duration') }], sort, (v) => { sort = v; render(); });
+    const sel = selectEl([{ value: 'name', label: t('sort.name') }, { value: 'date', label: t('sort.date') }, { value: 'size', label: t('sort.size') }, { value: 'duration', label: t('sort.duration') }], sort, (v) => { sort = v; void render(); });
     sel.style.width = '170px';
     const list = items.length
-      ? h('div', { class: 'col', style: { gap: '2px' } }, items.map((it, i) => videoRow(it, i, { onPlay: (_item, idx) => playQueue(items, idx, { title: data.name, source: dir }), onChanged: () => { render(); bus.emit('library:changed'); } })))
+      ? h('div', { class: 'col', style: { gap: '2px' } }, items.map((it, i) => videoRow(it, i, { onPlay: (_item, idx) => playQueue(items, idx, { title: data.name, source: dir }), onChanged: () => { void render(); bus.emit('library:changed'); } })))
       : emptyState({ ic: 'film', title: t('library.emptyPlaylist'), text: t('library.emptyPlaylistText'), actions: [h('button', { class: 'btn primary', onclick: pasteLinkDialog }, icon('link', 'sm'), t('home.pasteLink'))] });
 
     mount(view, h('div', { class: 'pl-layout' }, side, h('div', { style: { minWidth: 0 } }, h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '8px' } }, h('div', { class: 'muted' }, t('library.sortBy')), sel), list)));

@@ -41,7 +41,9 @@ function env() {
 function killTree(child) {
   if (!child || child.exitCode !== null) return;
   if (process.platform === 'win32') {
-    execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+    // full path, so a taskkill.exe lying in some other folder is never picked up
+    const taskkill = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+    execFile(taskkill, ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
   } else {
     try { child.kill('SIGTERM'); } catch { /* already exited */ }
     setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* already exited */ } }, 3000);

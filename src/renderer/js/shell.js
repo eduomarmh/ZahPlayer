@@ -48,7 +48,7 @@ export function renderTopbar({ onToggleSidebar }) {
   }))) }, icon('palette'));
   const langBtn = h('button', { class: 'ibtn', title: t('settings.language'), 'aria-label': t('settings.language'), style: { fontWeight: 700, fontSize: '13px' }, onclick: () => {
     const cur = document.documentElement.lang;
-    api('settings:set', { language: cur === 'ar' ? 'en' : 'ar' });
+    void api('settings:set', { language: cur === 'ar' ? 'en' : 'ar' });
   } }, document.documentElement.lang === 'ar' ? 'EN' : 'ع');
 
   mount(bar,

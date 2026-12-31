@@ -49,7 +49,7 @@ export function itemMenuItems(item, { onChanged, playlistPath } = {}) {
   const go = (tab) => { location.hash = `#/tools/${tab}?file=${encodeURIComponent(item.path)}`; };
   return [
     { icon: 'folder-open', label: t('common.showInFolder'), onClick: () => api('app:showInFolder', item.path) },
-    { icon: 'copy', label: t('player.copyPath'), onClick: () => { api('app:writeClipboard', item.path); toast({ title: t('common.copied'), kind: 'ok', timeout: 1600 }); } },
+    { icon: 'copy', label: t('player.copyPath'), onClick: async () => { await api('app:writeClipboard', item.path); toast({ title: t('common.copied'), kind: 'ok', timeout: 1600 }); } },
     'sep',
     { icon: 'wand-sparkles', label: t('tools.repair'), onClick: () => go('repair') },
     { icon: 'shrink', label: t('tools.compress'), onClick: () => go('compress') },

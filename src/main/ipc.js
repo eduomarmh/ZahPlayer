@@ -10,7 +10,7 @@ const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const deps = require('./deps');
 const playlist = require('./playlist');
-const { cleanPath, cleanFolder, cleanLibraryPath, isKnown, trustFolder, setJobFolders } = require('./guard');
+const { cleanPath, cleanMedia, cleanSubtitle, cleanFolder, cleanLibraryPath, isKnown, trustFolder, setJobFolders } = require('./guard');
 const { dirs } = require('./paths');
 const { setThumbar } = require('./thumbar');
 const updater = require('./updater');
@@ -98,10 +98,10 @@ function registerIpc({ getWindow, takePending, allowStream }) {
   handle('lib:historyRemove', (files) => library.removeHistory(files));
   handle('lib:historyClear', () => library.clearHistory());
   handle('lib:card', async (file) => {
-    const c = await library.cardInfo(file);
+    const c = await library.cardInfo(cleanMedia(file));
     return c && { ...c, thumb: c.thumb ? mediaUrl(c.thumb) : null };
   });
-  handle('lib:createPlaylist', (name, parent) => library.createPlaylist(name, parent ? cleanPath(parent) : parent));
+  handle('lib:createPlaylist', (name) => library.createPlaylist(name));
   handle('lib:rename', (target, name) => {
     const before = settings.get();
     const dest = library.rename(cleanLibraryPath(target), name);
@@ -109,7 +109,7 @@ function registerIpc({ getWindow, takePending, allowStream }) {
     return dest;
   });
   handle('lib:trash', (paths) => library.trash([].concat(paths).map(cleanLibraryPath)));
-  handle('lib:addFiles', (dest, files, move) => library.addFiles(cleanPath(dest), [].concat(files).map(cleanPath), move));
+  handle('lib:addFiles', (dest, files, move) => library.addFiles(cleanFolder(dest), [].concat(files).map(cleanPath), move));
   handle('lib:resolveOpen', (paths) => library.resolveOpen(paths));
   handle('lib:describe', (paths) => library.describe(paths));
   handle('lib:isMedia', (p) => isMedia(p));
@@ -129,8 +129,9 @@ function registerIpc({ getWindow, takePending, allowStream }) {
   handle('progress:get', (file) => library.getProgress(file));
   handle('progress:clear', (file) => library.clearProgress(file));
 
-  handle('play:prepare', async (file, minLevel = 0, audioTrack = 0) => {
-    const onProgress = (p) => emit('prepare:progress', { file, fraction: p.fraction, speed: p.speed, eta: p.eta });
+  handle('play:prepare', async (raw, minLevel = 0, audioTrack = 0) => {
+    const file = cleanMedia(raw);
+    const onProgress = (p) => emit('prepare:progress', { file: raw, fraction: p.fraction, speed: p.speed, eta: p.eta });
     const r = await ff.prepare(file, { minLevel, onProgress, audioTrack });
     const subs = [];
     try {
@@ -140,12 +141,12 @@ function registerIpc({ getWindow, takePending, allowStream }) {
     return { level: r.level, url: mediaUrl(r.file), info: r.info, subtitles: subs, cached: !!r.cached };
   });
   handle('play:subtitleFile', async (file) => {
-    const s = await ff.convertSubtitleFile(file);
+    const s = await ff.convertSubtitleFile(cleanSubtitle(file));
     return { id: s.id, lang: s.lang, label: s.label, url: mediaUrl(s.file), external: true };
   });
-  handle('play:cancel', (file) => ff.cancelPrepare(file));
-  handle('play:silences', (file) => ff.silences(cleanPath(file)));
-  handle('play:probe', (file) => ff.probe(file));
+  handle('play:cancel', (file) => ff.cancelPrepare(cleanPath(file)));
+  handle('play:silences', (file) => ff.silences(cleanMedia(file)));
+  handle('play:probe', (file) => ff.probe(cleanPath(file)));
   handle('play:mediaUrl', (file) => mediaUrl(file));
 
   handle('dl:info', (url, opts) => ytdlp.info(String(url).trim(), opts || {}));
