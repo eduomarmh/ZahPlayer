@@ -8,7 +8,7 @@ export const state = {
   settings: null, defaults: null, platform: '', version: '', paths: {},
   engines: null,
   jobs: new Map(),
-  library: { roots: [], playlists: [] },
+  library: { roots: [], playlists: [], singles: [] },
   queue: { items: [], index: -1, title: '', source: '', shuffle: false, loop: 'off' },
   route: { name: 'home', params: {} },
 };

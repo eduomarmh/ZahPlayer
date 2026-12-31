@@ -186,7 +186,7 @@ async function applySettings(s, { rerender = false } = {}) {
     renderTopbar({ onToggleSidebar: toggleSidebar });
     rebuildPlayerChrome();
     route();
-  } else if (prev.libraryRoots.join('|') !== s.libraryRoots.join('|')) {
+  } else if (prev.libraryRoots.join('|') !== s.libraryRoots.join('|') || prev.downloadDir !== s.downloadDir) {
     refreshLibrary();
   }
   bus.emit('settings:changed', s);

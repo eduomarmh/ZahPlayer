@@ -22,10 +22,14 @@ export async function libraryView(root) {
     else if (sort === 'size') pls.sort((a, b) => b.size - a.size);
     else if (sort === 'count') pls.sort((a, b) => b.count - a.count);
     else pls.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const singles = [...state.library.singles];
+    if (sort === 'date') singles.sort((a, b) => b.mtime - a.mtime);
+    else if (sort === 'size') singles.sort((a, b) => b.size - a.size);
+    else singles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const sel = selectEl([{ value: 'name', label: t('sort.name') }, { value: 'date', label: t('sort.date') }, { value: 'size', label: t('sort.size') }, { value: 'count', label: t('sort.count') }], sort, (v) => { sort = v; api('settings:set', { ui: { librarySort: v === 'count' ? 'name' : v } }); render(); });
     sel.style.width = '170px';
     const head = h('div', { class: 'view-head' },
-      h('div', null, h('h1', null, t('nav.library')), h('div', { class: 'sub' }, t('library.subtitle', { n: pls.length }))),
+      h('div', null, h('h1', null, t('nav.library')), h('div', { class: 'sub' }, [singles.length ? t('library.videosCount', { n: singles.length }) : null, t('library.subtitle', { n: pls.length })].filter(Boolean).join(' · '))),
       h('div', { class: 'row', style: { flexWrap: 'wrap' } }, sel,
         h('button', { class: 'btn', onclick: async () => {
           const name = await promptDialog({ title: t('library.newPlaylist'), label: t('library.playlistName'), confirmLabel: t('common.create') });
@@ -35,11 +39,16 @@ export async function libraryView(root) {
           const dir = await api('app:pickFolder');
           if (dir && !state.settings.libraryRoots.includes(dir)) api('settings:set', { libraryRoots: [...state.settings.libraryRoots, dir] });
         } }, icon('folder-open', 'sm'), t('library.addFolder'))));
-    if (!pls.length) {
+    if (!pls.length && !singles.length) {
       mount(view, head, emptyState({ ic: 'folder', title: t('library.emptyTitle'), text: t('library.emptyText'), actions: [h('button', { class: 'btn primary', onclick: pasteLinkDialog }, icon('link', 'sm'), t('home.pasteLink'))] }));
       return;
     }
-    mount(view, head, h('div', { class: 'grid' }, pls.map((p) => playlistCard(p, { onOpen: (pl) => navigate(`#/playlist/${encodeURIComponent(pl.path)}`) }))));
+    const plGrid = h('div', { class: 'grid' }, pls.map((p) => playlistCard(p, { onOpen: (pl) => navigate(`#/playlist/${encodeURIComponent(pl.path)}`) })));
+    if (!singles.length) { mount(view, head, plGrid); return; }
+    const section = (title, grid) => h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h2', null, title)), grid);
+    mount(view, head,
+      pls.length ? section(t('nav.playlists'), plGrid) : null,
+      section(t('library.singles'), h('div', { class: 'grid' }, singles.map((it) => videoCard(it, { onPlay: (i) => playInContext(i.path, i.playlistPath), onChanged: () => bus.emit('library:changed') })))));
   };
   render();
   const off = bus.on('library:refreshed', render);

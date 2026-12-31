@@ -53,7 +53,7 @@ export async function historyView(root) {
       thumb(it, { play: false }),
       h('div', { style: { minWidth: 0 } },
         h('div', { class: 't clamp2', dir: 'auto' }, it.name),
-        h('div', { class: 's clamp1', dir: 'auto' }, it.playlist),
+        it.playlist ? h('div', { class: 's clamp1', dir: 'auto' }, it.playlist) : null,
         h('div', { class: 'row', style: { gap: '8px', marginTop: '6px', flexWrap: 'wrap' } }, status, h('span', { class: 'faint' }, detail))),
       h('div', { class: 'row', style: { gap: '4px' } },
         h('button', { class: 'btn sm', onclick: (e) => { e.stopPropagation(); play(it, done); } }, icon(done ? 'rotate-ccw' : 'play', done ? 'sm' : 'sm fill'), done ? t('history.replay') : t('history.resume')),

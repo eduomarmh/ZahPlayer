@@ -8,7 +8,7 @@ It was written by Omar Mahmoud Hosny at Zahran Software.
 
 - **Download** a video or a whole playlist from YouTube, TikTok, Instagram, X, Vimeo and about a thousand other sites (it uses yt-dlp). You pick video or audio only, the quality, the format and subtitles. In a playlist you can set a different quality per video, and "Download missing" fetches whatever failed or isn't in the folder yet.
 - **Play** almost anything. Files the browser engine can't play directly get remuxed or transcoded on the fly with FFmpeg (MKV, AVI, WMV, FLV, TS, HEVC and so on).
-- **Folders are playlists.** Any folder in your library that contains videos shows up as a playlist and remembers where you stopped. The History page lists everything you've watched or are in the middle of.
+- **Folders are playlists.** Any folder in your library that contains videos shows up as a playlist and remembers where you stopped. Single videos you download stay on their own under Videos. The History page lists everything you've watched or are in the middle of.
 - **Repair** broken files, **compress** them by quality or to a target size, **convert** them (video, GIF, audio) and **trim** them (fast cut or frame-accurate).
 - The player works like YouTube's, including chapters, hover preview, speed control, subtitles, A-B loop, theater and mini player, picture in picture and screenshots.
 - **Study tools:** notes tied to a moment in the video, saved as text whenever you want them, a search over the subtitles, skipping silent parts and a volume boost for quiet recordings.

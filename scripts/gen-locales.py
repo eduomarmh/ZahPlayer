@@ -102,7 +102,9 @@ T = {
 "home.emptyTitle": ("Nothing here yet", "لا يوجد شيء هنا بعد"),
 "home.emptyText": ("Paste a video or playlist link from YouTube, TikTok and more, or open files from your computer. Every folder in your library becomes a playlist.", "الصق رابط فيديو أو قائمة تشغيل من يوتيوب أو تيك توك وغيرها، أو افتح ملفات من جهازك. كل مجلد في مكتبتك يصبح قائمة تشغيل."),
 # library
-"library.subtitle": ("{n} playlists · each folder is a playlist", "{n} قائمة · كل مجلد هو قائمة تشغيل"),
+"library.subtitle": ("{n} playlists", "{n} قائمة تشغيل"),
+"library.subtitle.one": ("1 playlist", "قائمة تشغيل واحدة"),
+"library.singles": ("Videos", "الفيديوهات"),
 "library.videosCount": ("{n} videos", "{n} فيديو"),
 "library.videosCount.one": ("1 video", "فيديو واحد"),
 "library.newPlaylist": ("New playlist", "قائمة تشغيل جديدة"),

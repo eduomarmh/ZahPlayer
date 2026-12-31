@@ -1,5 +1,6 @@
 'use strict';
 // The library is plain folders on disk. Any folder with media in it is a playlist; nothing gets copied or imported.
+// The download folder is the exception: files sitting directly in it are single videos, not a playlist.
 const fs = require('node:fs');
 const path = require('node:path');
 const { shell } = require('electron');
@@ -41,6 +42,16 @@ function mediaIn(dir) {
   return out.sort((a, b) => naturalCompare(a.name, b.name));
 }
 
+const samePath = (a, b) => {
+  const [x, y] = [a, b].map((p) => path.resolve(p));
+  return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y;
+};
+const isLoose = (dir) => [settings.get().downloadDir, dirs.defaultLibrary].some((d) => d && samePath(d, dir));
+const parentOf = (file) => {
+  const dir = path.dirname(file);
+  return { playlist: isLoose(dir) ? '' : path.basename(dir), playlistPath: dir };
+};
+
 function collect() {
   const roots = settings.get().libraryRoots;
   const playlists = [];
@@ -56,7 +67,7 @@ function collect() {
     if (files.length || (direct && !isRoot)) {
       const meta = files.reduce((acc, f) => ({ size: acc.size + f.size, mtime: Math.max(acc.mtime, f.mtime), duration: acc.duration + (metaFor(f)?.duration || 0) }), { size: 0, mtime: 0, duration: 0 });
       playlists.push({
-        id: dir, path: dir, name: path.basename(dir) || dir, root: rootDir, isRoot, count: files.length,
+        id: dir, path: dir, name: path.basename(dir) || dir, root: rootDir, isRoot, loose: isLoose(dir), count: files.length,
         size: meta.size, mtime: meta.mtime || safeMtime(dir), duration: meta.duration,
         covers: files.slice(0, 4).map((f) => f.path), files,
       });
@@ -70,20 +81,30 @@ function collect() {
   }
   // make duplicate names unique
   const names = new Map();
-  for (const p of playlists) names.set(p.name, (names.get(p.name) || 0) + 1);
-  for (const p of playlists) if (names.get(p.name) > 1) p.name = `${p.name} (${path.basename(path.dirname(p.path))})`;
+  for (const p of playlists) if (!p.loose) names.set(p.name, (names.get(p.name) || 0) + 1);
+  for (const p of playlists) if (!p.loose && names.get(p.name) > 1) p.name = `${p.name} (${path.basename(path.dirname(p.path))})`;
   return { roots, playlists };
 }
 
 function scan() {
   const { roots, playlists } = collect();
-  return { roots, playlists: playlists.map(({ files, ...p }) => p) };
+  return {
+    roots,
+    playlists: playlists.filter((p) => !p.loose).map(({ files, ...p }) => p),
+    singles: playlists.filter((p) => p.loose).flatMap((p) => p.files.map((f) => withState(f, p))),
+  };
 }
 
 function safeMtime(p) { try { return fs.statSync(p).mtimeMs; } catch { return 0; } }
 
 function metaKey(f) { return `${f.path}|${f.size}|${Math.round(f.mtime)}`; }
 function metaFor(f) { return metaStore.get(metaKey(f)); }
+
+function withState(f, p) {
+  const m = metaFor(f);
+  const pr = progressStore.get(f.path);
+  return { ...f, playlist: p.loose ? '' : p.name, playlistPath: p.path, duration: m?.duration || 0, progress: pr ? { pos: pr.pos, dur: pr.dur, watched: pr.dur > 0 && pr.pos / pr.dur > 0.92 } : null };
+}
 
 function sortItems(items, sort) {
   const s = [...items];
@@ -99,7 +120,7 @@ function list(dir, sort = 'name') {
     const p = progressStore.get(f.path);
     return { ...f, duration: m?.duration || 0, width: m?.width || 0, height: m?.height || 0, progress: p ? { pos: p.pos, dur: p.dur, watched: p.dur > 0 && p.pos / p.dur > 0.92 } : null };
   });
-  return { dir, name: path.basename(dir) || dir, items };
+  return { dir, name: path.basename(dir) || dir, loose: isLoose(dir), items };
 }
 
 function search(q, limit = 200) {
@@ -108,10 +129,8 @@ function search(q, limit = 200) {
   const out = [];
   for (const p of collect().playlists) {
     for (const f of p.files) {
-      if (f.name.toLowerCase().includes(needle) || p.name.toLowerCase().includes(needle)) {
-        const m = metaFor(f);
-        const pr = progressStore.get(f.path);
-        out.push({ ...f, duration: m?.duration || 0, playlist: p.name, playlistPath: p.path, progress: pr ? { pos: pr.pos, dur: pr.dur, watched: pr.dur > 0 && pr.pos / pr.dur > 0.92 } : null });
+      if (f.name.toLowerCase().includes(needle) || (!p.loose && p.name.toLowerCase().includes(needle))) {
+        out.push(withState(f, p));
         if (out.length >= limit) return out;
       }
     }
@@ -122,13 +141,9 @@ function search(q, limit = 200) {
 // every file in every library root, newest first (Home)
 function recent(limit = 60) {
   const all = [];
-  for (const p of collect().playlists) for (const f of p.files) all.push({ ...f, playlist: p.name, playlistPath: p.path });
-  all.sort((a, b) => b.mtime - a.mtime);
-  return all.slice(0, limit).map((f) => {
-    const m = metaFor(f);
-    const pr = progressStore.get(f.path);
-    return { ...f, duration: m?.duration || 0, progress: pr ? { pos: pr.pos, dur: pr.dur, watched: pr.dur > 0 && pr.pos / pr.dur > 0.92 } : null };
-  });
+  for (const p of collect().playlists) for (const f of p.files) all.push([f, p]);
+  all.sort((a, b) => b[0].mtime - a[0].mtime);
+  return all.slice(0, limit).map(([f, p]) => withState(f, p));
 }
 
 function continueWatching(limit = 12) {
@@ -140,7 +155,7 @@ function continueWatching(limit = 12) {
   for (const [p, v] of entries) {
     try {
       const st = fs.statSync(p);
-      out.push({ path: p, name: path.basename(p, path.extname(p)), ext: extOf(p), size: st.size, mtime: st.mtimeMs, kind: isVideo(p) ? 'video' : 'audio', duration: v.dur, progress: { pos: v.pos, dur: v.dur, watched: false }, playlist: path.basename(path.dirname(p)), playlistPath: path.dirname(p) });
+      out.push({ path: p, name: path.basename(p, path.extname(p)), ext: extOf(p), size: st.size, mtime: st.mtimeMs, kind: isVideo(p) ? 'video' : 'audio', duration: v.dur, progress: { pos: v.pos, dur: v.dur, watched: false }, ...parentOf(p) });
     } catch { /* file was removed */ }
     if (out.length >= limit) break;
   }
@@ -158,7 +173,7 @@ function history(limit = 600) {
     try { st = fs.statSync(p); } catch { continue; /* file was removed */ }
     out.push({
       path: p, name: path.basename(p, path.extname(p)), ext: extOf(p), size: st.size, mtime: st.mtimeMs, kind: isVideo(p) ? 'video' : 'audio',
-      duration: v.dur, playlist: path.basename(path.dirname(p)), playlistPath: path.dirname(p),
+      duration: v.dur, ...parentOf(p),
       progress: { pos: v.pos, dur: v.dur, watched: finished },
       history: { t: v.t || 0, first: v.s || v.t || 0, done: v.done || (finished ? v.t : 0) || 0, times: v.n || (finished || v.done ? 1 : 0), status: finished || (v.pos < 3 && v.done) ? 'finished' : 'progress' },
     });
@@ -304,7 +319,7 @@ function resolveOpen(paths) {
       queue.push(p);
     }
   }
-  if (clean.length === 1 && queue.length === 1 && settings.get().player.openWithSiblings) {
+  if (clean.length === 1 && queue.length === 1 && settings.get().player.openWithSiblings && !isLoose(path.dirname(queue[0]))) {
     const sibs = mediaIn(path.dirname(queue[0])).map((f) => f.path);
     start = Math.max(0, sibs.indexOf(queue[0]));
     return { queue: sibs, start, title: path.basename(path.dirname(queue[0])) };

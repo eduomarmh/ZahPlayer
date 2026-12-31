@@ -1,4 +1,8 @@
 {
+  "1.6.1": {
+    "en": ["A single video you download now shows up on its own in the library, not inside a playlist."],
+    "ar": ["يظهر الفيديو المنفرد بعد تحميله وحده في المكتبة وليس داخل قائمة تشغيل."]
+  },
   "1.6.0": {
     "en": [
       "The app updates itself now and shows what changed. You can turn that off in Settings, General.",

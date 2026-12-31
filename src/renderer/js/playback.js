@@ -94,9 +94,10 @@ export async function playStream({ url, title, sourceUrl, thumbnail, quality = '
   return res;
 }
 
-// play a file together with its folder
+// play a file together with its folder, or alone when it doesn't belong to a playlist
 export async function playInContext(file, dir, opts = {}) {
   const r = await api('lib:list', dir, state.settings.ui.librarySort || 'name');
   const idx = Math.max(0, r.items.findIndex((i) => i.path === file));
-  await playQueue(r.items, idx, { title: r.name, source: dir, ...opts });
+  if (r.loose) await playQueue(r.items.slice(idx, idx + 1), 0, opts);
+  else await playQueue(r.items, idx, { title: r.name, source: dir, ...opts });
 }
