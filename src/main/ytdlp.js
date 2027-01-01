@@ -7,6 +7,7 @@ const deps = require('./deps');
 const settings = require('./settings');
 const { dirs } = require('./paths');
 const { hash } = require('./util');
+const about = require('./about');
 const { cleanLink, checkInfo, notAllowed, FILTERS } = require('./links');
 
 const state = { noJs: false };
@@ -139,6 +140,7 @@ async function info(url, { noPlaylist = false } = {}) {
     ...base, kind: 'video', id: json.id, title: json.title || json.id, uploader: json.uploader || json.channel || '',
     duration: json.duration || 0, thumbnail: pickThumb(json), heights, isLive: !!json.is_live,
     hasVideo: heights.length > 0 || !formats.length, subtitles: subLangs, autoSubtitles: autoLangs,
+    about: about.shape(json),
     chapters: (json.chapters || []).length, viewCount: json.view_count || 0, uploadDate: json.upload_date || '',
   };
 }
@@ -192,7 +194,8 @@ function buildDownloadArgs(spec, printFile) {
   a.push(...FILTERS, '--newline', '--progress',
     '--progress-template', 'download:ZAHP|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.playlist_index)s|%(info.n_entries)s|%(info.title)s',
     '--progress-template', 'postprocess:ZAHPP|%(progress.status)s|%(progress.postprocessor)s',
-    '--print-to-file', 'after_move:filepath', printFile);
+    '--print-to-file', 'after_move:filepath', printFile,
+    '--print-to-file', `after_move:${about.TEMPLATE}`, `${printFile}.about`);
   a.push('--', cleanLink(spec.url));
   return a;
 }
@@ -316,6 +319,8 @@ function downloadOnce(spec, ctx) {
       let outputs = [];
       try { outputs = fs.readFileSync(printFile, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean); } catch { /* none */ }
       fs.rmSync(printFile, { force: true });
+      about.saveLines(`${printFile}.about`);
+      fs.rmSync(`${printFile}.about`, { force: true });
       if (tracked) {
         const got = new Set(outputs.map((f) => { const m = path.basename(f).match(/^(\d+)\s-\s/); return m ? Number(m[1]) : 0; }));
         for (const i of passIdx) {

@@ -92,6 +92,13 @@ function frac(s) {
   return b ? a / b : Number(a) || 0;
 }
 
+// ogg and opus keep them on the audio stream, mkv writes them in capitals
+function textTags(...sets) {
+  const out = {};
+  for (const set of sets) for (const [k, v] of Object.entries(set || {})) { const key = k.toLowerCase(); if (!out[key]) out[key] = String(v); }
+  return { description: out.description || '', synopsis: out.synopsis || '', comment: out.comment || '', purl: out.purl || '', artist: out.artist || '', date: out.date || '' };
+}
+
 async function probe(file) {
   const st = fs.statSync(file);
   const key = `${file}|${st.size}|${st.mtimeMs}`;
@@ -118,6 +125,7 @@ async function probe(file) {
     bitrate: Number(fmt.bit_rate) || 0,
     title: fmt.tags?.title || fmt.tags?.TITLE || '',
     artist: fmt.tags?.artist || fmt.tags?.ARTIST || '',
+    tags: textTags(fmt.tags, audios[0]?.tags),
     hasVideo: !!v,
     hasAudio: audios.length > 0,
     hasCover: !!cover,

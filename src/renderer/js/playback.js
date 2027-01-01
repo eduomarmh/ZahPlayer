@@ -81,9 +81,9 @@ export async function openPaths(paths) {
 }
 
 // stream a remote URL through yt-dlp
-export async function playStream({ url, title, sourceUrl, thumbnail, quality = 'best', qualityOptions }) {
+export async function playStream({ url, title, sourceUrl, thumbnail, about, quality = 'best', qualityOptions }) {
   const res = await api('dl:stream', sourceUrl || url, quality);
-  const item = { url: res.url, sourceUrl: sourceUrl || url, name: title, kind: 'video', stream: true, thumbnail, quality, qualityOptions, qualityLabel: qualityOptions?.find((o) => o.value === quality)?.label };
+  const item = { url: res.url, sourceUrl: sourceUrl || url, name: title, kind: 'video', stream: true, thumbnail, about, quality, qualityOptions, qualityLabel: qualityOptions?.find((o) => o.value === quality)?.label };
   item.onQuality = async (qv) => {
     const at = host.player.video.currentTime;
     const r2 = await api('dl:stream', sourceUrl || url, qv);

@@ -8,6 +8,7 @@ const { dirs } = require('./paths');
 const { JsonStore } = require('./store');
 const settings = require('./settings');
 const ff = require('./ffmpeg');
+const about = require('./about');
 const { isMedia, isVideo, extOf, naturalCompare, hash, safeName } = require('./util');
 
 let progressStore;
@@ -18,9 +19,10 @@ function init() {
   progressStore = new JsonStore(path.join(dirs.data, 'progress.json'), {});
   metaStore = new JsonStore(path.join(dirs.data, 'meta.json'), {});
   notesStore = new JsonStore(path.join(dirs.data, 'notes.json'), {});
+  about.init();
 }
 
-function flush() { progressStore?.flush(); metaStore?.flush(); notesStore?.flush(); }
+function flush() { progressStore?.flush(); metaStore?.flush(); notesStore?.flush(); about.flush(); }
 
 const IGNORE_DIR = /^(\.|\$|node_modules$|System Volume Information$|@eaDir$)/i;
 
@@ -247,6 +249,7 @@ function rename(target, newName) {
     moveKeys(progressStore, target, dest);
     moveKeys(metaStore, target, dest);
     moveKeys(notesStore, target, dest);
+    moveKeys(about.store(), target, dest);
     const s = settings.get();
     const follow = (p) => (p === target || p.startsWith(target + path.sep) ? dest + p.slice(target.length) : p);
     const roots = s.libraryRoots.map(follow);
@@ -269,6 +272,8 @@ function rename(target, newName) {
   }
   const pr = progressStore.get(target);
   if (pr) { progressStore.set(dest, pr); progressStore.delete(target); }
+  const aboutId = about.store().get(target);
+  if (aboutId && dest !== target) { about.store().set(dest, aboutId); about.store().delete(target); }
   const notes = notesStore.get(target);
   if (notes && dest !== target) { notesStore.set(dest, notes); notesStore.delete(target); }
   return dest;
@@ -286,6 +291,8 @@ async function trash(paths) {
     }
     progressStore.delete(p);
     moveKeys(progressStore, p, null);
+    about.forget(p);
+    about.forgetFolder(p);
   }
 }
 

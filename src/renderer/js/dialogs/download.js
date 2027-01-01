@@ -169,7 +169,7 @@ export function openDownloadDialog(url) {
       watchBtn.disabled = true;
       try {
         const q = opts.quality;
-        await playStream({ url: info.url || url, sourceUrl: info.url || url, title: info.title, thumbnail: info.thumbnail, quality: q === 'best' ? 'best' : q,
+        await playStream({ url: info.url || url, sourceUrl: info.url || url, title: info.title, thumbnail: info.thumbnail, about: info.about, quality: q === 'best' ? 'best' : q,
           qualityOptions: [{ value: 'best', label: t('player.auto') }, ...heights.filter((x) => x <= 1080).map((x) => ({ value: String(x), label: `${x}p` }))] });
         m.close();
       } catch (err) { watchBtn.disabled = false; toast({ title: t('dl.streamFail'), text: errorText(err), kind: 'err' }); }

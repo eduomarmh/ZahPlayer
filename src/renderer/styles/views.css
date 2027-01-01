@@ -223,6 +223,26 @@ html[dir="rtl"] .settings-body h3 { letter-spacing: 0; }
 .credits a { display: inline-flex; align-items: baseline; gap: 8px; }
 .eng-path { direction: ltr; text-align: start; overflow-wrap: anywhere; }
 
+.channel { margin-top: 6px; font-weight: 600; font-size: 14px; }
+.channel a { color: var(--text); text-decoration: none; }
+.channel a:hover { text-decoration: underline; }
+.desc { position: relative; margin-top: 18px; padding: 12px 16px 14px; border-radius: var(--r-lg); background: var(--surface-2); font-size: 14px; line-height: 1.65; }
+.desc[hidden], .desc [hidden], .channel[hidden] { display: none; }
+.watch.theater .desc { margin-inline: 24px; }
+.desc:not(.open, .whole) { cursor: pointer; }
+.desc:not(.open, .whole):hover { background: var(--surface-3); }
+.desc-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-weight: 600; }
+.desc-facts:empty { display: none; }
+.desc-text { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; user-select: text; }
+.desc:not(.open) .desc-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.desc a, .desc .time { color: var(--link); text-decoration: none; }
+.desc a:hover, .desc .time:hover { text-decoration: underline; }
+.desc .time { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.desc-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.desc.open .desc-more { display: block; margin-top: 14px; }
+.desc-source { margin-top: 12px; }
+.desc:not(.open, .whole) .desc-source { display: none; }
+
 .study { margin-top: 24px; border-top: 1px solid var(--line); }
 .study[hidden], .study [hidden] { display: none; }
 .watch.theater .study { margin-inline: 24px; }
@@ -257,3 +277,5 @@ html[dir="rtl"] .study .at { text-align: right; }
 .change-v:first-child { margin-top: 0; }
 .whats-new { display: inline-block; margin-top: 8px; }
 html[data-theme="light"] .study .at:not(.new), html[data-theme="paper"] .study .at:not(.new) { color: color-mix(in srgb, var(--accent) 62%, #000); }
+.desc { --link: #74adff; }
+html[data-theme="light"] .desc, html[data-theme="paper"] .desc { --link: #1558c0; }

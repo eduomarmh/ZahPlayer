@@ -1,4 +1,14 @@
 {
+  "1.7.0": {
+    "en": [
+      "The description, channel, date and views of a video are saved with it and shown under the player. Links, hashtags, mentions and times can be clicked.",
+      "Most videos downloaded earlier show their description too."
+    ],
+    "ar": [
+      "يحفظ وصف الفيديو مع اسم القناة والتاريخ وعدد المشاهدات ويظهر أسفل المشغل. يمكن الضغط على الروابط والوسوم والحسابات والأوقات.",
+      "معظم الفيديوهات المحملة سابقا يظهر وصفها أيضا."
+    ]
+  },
   "1.6.2": {
     "en": ["Stricter checks on the files and folders the app is asked to open."],
     "ar": ["فحص أدق للملفات والمجلدات التي يطلب من البرنامج فتحها."]

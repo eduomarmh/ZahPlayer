@@ -7,14 +7,16 @@ import { playIndex, currentItem, setShuffle, setLoopAll } from '../playback.js';
 import { switchEl } from '../ui.js';
 import { navigate } from '../shell.js';
 import { studyPanel } from './study.js';
+import { descriptionBox } from './description.js';
 
 export async function watchView(root, _route, { player }) {
   const slot = h('div', { class: 'player-slot' });
   const info = h('div', { class: 'watch-info' });
   const queue = h('aside', { class: 'watch-queue' });
   const study = studyPanel(player);
+  const desc = descriptionBox(player);
   const details = h('div', { class: 'watch-info' });
-  const layout = h('div', { class: 'watch' }, h('div', { class: 'watch-main' }, slot, info, study.el, details), queue);
+  const layout = h('div', { class: 'watch' }, h('div', { class: 'watch-main' }, slot, info, desc.el, study.el, details), queue);
   mount(root, layout);
   player.mount(slot);
   player.setMini(false);
@@ -61,6 +63,7 @@ export async function watchView(root, _route, { player }) {
     }
     mount(info,
       h('h1', { dir: 'auto', class: 'watch-title' }, it.name),
+      desc.channel,
       h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: '10px' } }, chips),
       h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', marginTop: '16px' } }, acts));
     mount(details,
@@ -94,8 +97,8 @@ export async function watchView(root, _route, { player }) {
     if (moved) requestAnimationFrame(() => listEl.querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
   };
 
-  const refresh = () => { renderInfo(); study.refresh(); renderQueue(); player.updateNavButtons(); };
+  const refresh = () => { renderInfo(); void desc.refresh(currentItem()); study.refresh(); renderQueue(); player.updateNavButtons(); };
   refresh();
   const offs = [bus.on('queue:changed', refresh), bus.on('player:mode', applyMode)];
-  return () => { study.dispose(); offs.forEach((f) => f()); };
+  return () => { study.dispose(); desc.dispose(); offs.forEach((f) => f()); };
 }

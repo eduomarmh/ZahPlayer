@@ -11,6 +11,7 @@ It was written by Omar Mahmoud Hosny at Zahran Software.
 - **Folders are playlists.** Any folder in your library that contains videos shows up as a playlist and remembers where you stopped. Single videos you download stay on their own under Videos. The History page lists everything you've watched or are in the middle of.
 - **Repair** broken files, **compress** them by quality or to a target size, **convert** them (video, GIF, audio) and **trim** them (fast cut or frame-accurate).
 - The player works like YouTube's, including chapters, hover preview, speed control, subtitles, A-B loop, theater and mini player, picture in picture and screenshots.
+- **Descriptions.** The description, channel, date and views are saved with each download and shown under the player, with clickable links, hashtags, mentions and times.
 - **Study tools:** notes tied to a moment in the video, saved as text whenever you want them, a search over the subtitles, skipping silent parts and a volume boost for quiet recordings.
 - Arabic and English interface (full right-to-left layout), six themes and a custom accent color.
 

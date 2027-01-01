@@ -10,6 +10,8 @@ const ff = require('./ffmpeg');
 const ytdlp = require('./ytdlp');
 const deps = require('./deps');
 const playlist = require('./playlist');
+const about = require('./about');
+const { checkLink } = require('./links');
 const { cleanPath, cleanMedia, cleanSubtitle, cleanFolder, cleanLibraryPath, isKnown, trustFolder, setJobFolders } = require('./guard');
 const { dirs } = require('./paths');
 const { setThumbar } = require('./thumbar');
@@ -39,7 +41,11 @@ function registerIpc({ getWindow, takePending, allowStream }) {
   }));
   handle('settings:set', (patch) => { const s = settings.set(patch); if (patch.updates) updater.schedule(); emit('settings:changed', s); return s; });
 
-  handle('app:openExternal', (url) => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
+  handle('app:openExternal', (url) => {
+    if (!/^https?:\/\//i.test(url)) return;
+    checkLink(url);
+    return shell.openExternal(url);
+  });
   handle('app:showInFolder', (raw) => {
     const p = cleanPath(raw);
     if (isKnown(p) && library.isFolder(p)) return shell.openPath(p);
@@ -114,6 +120,7 @@ function registerIpc({ getWindow, takePending, allowStream }) {
   handle('lib:describe', (paths) => library.describe(paths));
   handle('lib:isMedia', (p) => isMedia(p));
 
+  handle('lib:about', (file) => about.get(cleanMedia(file)));
   handle('lib:notes', (key) => library.getNotes(key));
   handle('lib:setNotes', (key, list) => library.setNotes(key, list));
   handle('lib:exportNotes', async (items, name) => {
